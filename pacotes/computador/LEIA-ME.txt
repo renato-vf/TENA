@@ -1,0 +1,124 @@
+﻿TENA — suas finanças em dia
+Versão 5.3 · dezembro de 2026
+
+O Tena é uma planilha financeira que roda inteira no navegador, sem instalar nada
+e sem internet. Os seus dados ficam num arquivo .tena, que você salva, abre e leva
+no pendrive (ou guarda no Google Drive) como uma planilha do Excel.
+
+
+COMO COMEÇAR
+1. Copie esta pasta (Tena) para o computador, por exemplo em Documentos.
+2. Dê dois cliques em Tena.html. Ele abre no navegador (de preferência Edge ou Chrome).
+3. Clique em "Criar nova planilha" e deixe marcado o tutorial de primeiros passos.
+   Em uns 5 minutos a planilha fica pronta.
+4. Salve com Ctrl+S. No Edge e no Chrome, depois disso ele salva sozinho.
+
+Quer conhecer antes? Clique em "Ver um exemplo" (dados fictícios, nada é salvo).
+
+Dicas:
+- Na aba Tena AI, escreva do seu jeito o que aconteceu: "abasteci o carro, 150 no
+  crédito do Nubank", "recebi 800 do cachê", "paguei a fatura", "quanto posso gastar?".
+  Ele lança, dá baixa e responde, sem internet. Cada resposta tem Desfazer e Editar.
+- No Início, "Em conta hoje" é o saldo das contas do dia a dia. Ele muda na hora em
+  que você dá baixa numa conta. O "Livre para gastar" muitas vezes não muda, porque já
+  contava com as contas do mês.
+- O botão "+ Novo lançamento" (ou a tecla N) lança um gasto de qualquer tela.
+- Ctrl+K (ou a lupa no topo) abre a busca rápida. Digite o nome de uma conta, de uma
+  loja ou de uma tela e aperte Enter.
+- Números com uma setinha mostram os detalhes ao passar o mouse ou tocar. O símbolo ⓘ
+  explica cada coisa.
+- No Mês, "Calendário" mostra em que dia vence cada conta.
+- O saldo do banco está diferente? No Início, toque em "Saldo hoje" e use "Conferir".
+- Ao escrever a descrição de um lançamento, o Tena sugere os que você já fez.
+  Escolha um e ele preenche seção, categoria e valor de uma vez.
+- Em Configurações > Aparência, a cor de destaque muda o app inteiro. Além das cores
+  prontas, o círculo colorido no fim abre qualquer cor.
+
+
+ATALHO COM ÍCONE (WINDOWS)
+Depois de copiar a pasta para o computador, dê dois cliques em
+"Criar atalho na area de trabalho - Windows.bat".
+Aparece o atalho "Tena" na área de trabalho e no menu Iniciar. Ele abre o Tena numa
+janela própria, como um programa instalado.
+Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações"
+e depois em "Executar assim mesmo". O arquivo só cria o atalho.
+Se mudar a pasta do Tena de lugar, rode o arquivo de novo.
+
+
+OUTRO COMPUTADOR (POR EXEMPLO, O DO SEU PAI)
+Copie a pasta Tena para o computador dele e crie o atalho. Cada pessoa tem o próprio
+arquivo .tena (ex.: "Minhas finanças.tena" e "Finanças do pai.tena").
+
+
+NO GOOGLE DRIVE, EM VEZ DO PENDRIVE
+A mesma planilha nos dois computadores, sem levar pendrive.
+1. Instale o "Google Drive para computador" nos dois computadores e entre com a
+   mesma conta Google.
+2. Coloque a pasta Tena dentro de "Meu Drive" (no Windows, normalmente a unidade G:)
+   e salve a planilha .tena ali dentro.
+3. Em cada computador, abra o Tena.html por essa pasta e abra a planilha de lá.
+   O atalho (veja acima) também deve ser criado a partir dessa pasta.
+4. Para funcionar mesmo sem internet, deixe a pasta Tena disponível off-line
+   (botão direito na pasta, opção "Disponível off-line") ou, nas preferências do
+   Drive, escolha "Espelhar arquivos".
+Cuidados:
+- Use um computador de cada vez. Antes de abrir no outro, espere o Drive terminar
+  de enviar o arquivo.
+- Se a planilha mudar no outro computador enquanto está aberta, o Tena percebe:
+  se aqui não havia nada por salvar, ele atualiza sozinho; se os dois lados mudaram,
+  ele pergunta o que fazer (guardar as duas, ficar com a nova ou com a daqui).
+  Ele nunca grava por cima sem avisar.
+- Com senha (Configurações > Senha e arquivo), ninguém lê o arquivo sem a senha,
+  nem no Drive.
+- No iPhone, o Tena pode ser instalado como um app (veja o pacote "Tena para iPhone").
+  Lá a planilha fica guardada no próprio iPhone; para trocar com o computador, use
+  "Enviar cópia" e "Importar planilha", pelo Google Drive ou pelo WhatsApp.
+
+
+CÓPIAS DE SEGURANÇA
+Pendrive estraga e computador quebra. Em Configurações > Senha e arquivo:
+- No Edge e no Chrome, escolha uma pasta de cópias (de preferência outro pendrive ou
+  um HD externo). O Tena grava ali uma cópia por dia, com a data no nome, e guarda as
+  30 mais recentes.
+- Em outros navegadores, use "Baixar cópia agora" de vez em quando.
+- O Tena também guarda versões dentro do navegador (ao abrir e a cada 4 horas de uso),
+  para voltar atrás num engano grande.
+
+
+MEMÓRIAS (CADA ANO GUARDADO)
+A aba Memórias guarda os anos da planilha.
+- Em janeiro, o Início avisa que o ano anterior terminou. Clique em "Encerrar", diga o
+  que fazer com o que ficou em aberto e, se quiser, escreva uma lembrança do ano.
+  Se você não encerrar, o Tena encerra sozinho depois de 31 de janeiro.
+- Ano encerrado não muda mais: dá para ver tudo, mas não editar. Uma conta que ficou
+  em aberto ainda pode ser marcada como paga (fica com a data do pagamento).
+- Em cada ano: "Relatório do ano" (ou de um semestre) e "Extrato do ano". Use
+  "Imprimir / salvar PDF" e escolha "Salvar como PDF" na impressora.
+- O relatório traz como foi o ano, para onde foi o dinheiro, cartões, financiamentos,
+  metas, o que melhorar e um plano para o próximo período, com metas em reais.
+- Na tela do Mês, "Anotações" guarda o que marcou aquele mês. Aparece no relatório.
+- Encerrou por engano? Em Memórias, "Reabrir" desfaz o encerramento do último ano.
+
+
+SENHA
+Dá para proteger cada arquivo com senha (Configurações > Senha e arquivo).
+Atenção: não existe recuperação. Se esquecer a senha, o arquivo não abre mais.
+
+
+NAVEGADORES
+- Edge e Chrome: salvam direto no mesmo arquivo, sozinhos.
+- O visual (vidro, animações) fica melhor no Edge ou no Chrome atualizados. Se o
+  computador estiver com "reduzir movimento" ligado, o Tena não anima nada.
+- Firefox e Safari: funcionam, mas cada "Salvar" baixa uma cópia nova do arquivo.
+- iPhone: instale o Tena como app pela tela de início (pacote "Tena para iPhone").
+- Outros celulares: abre a planilha para consultar; salvar baixa uma cópia.
+  No celular, tocar numa parte vazia da janela fecha o teclado, e a tecla Enter do
+  teclado leva ao campo seguinte.
+
+
+ATUALIZAR O TENA
+Quando houver uma versão nova, é só trocar o Tena.html. Os arquivos .tena continuam
+valendo e são atualizados sozinhos ao abrir. Arquivos antigos do Compasso (.compasso) também abrem.
+
+
+O nome é uma homenagem à Tena.

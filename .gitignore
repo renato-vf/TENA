@@ -1,0 +1,14 @@
+# dependências e arquivos gerados no computador
+node_modules
+dist/
+dist-iphone/
+testes/saida/
+saida/
+__pycache__/
+*.log
+
+# planilhas de verdade nunca entram no repositório (o repositório é público)
+*.tena
+*.compasso
+!testes/antigo.compasso
+*.xlsx

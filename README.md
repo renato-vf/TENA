@@ -1,6 +1,117 @@
 # Tena
 
-Suas finanças, organizadas do seu jeito. Este repositório publica o Tena pelo GitHub Pages para ele ser
-instalado no iPhone (Safari › Compartilhar › Adicionar à Tela de Início).
+Planilha financeira pessoal que roda inteira no navegador: no computador, como um arquivo que você
+abre e salva, e no iPhone, como um app na tela de início. Sem conta, sem servidor e sem internet.
+Os dados não saem do seu aparelho.
 
-Aqui fica só o app. A planilha de cada pessoa fica guardada no próprio aparelho e não passa por este site.
+O nome é uma homenagem à Tena.
+
+<p>
+  <img src="imagens/computador.jpg" alt="O Tena no computador: menu à esquerda e o painel do Início com o livre para gastar" width="62%">
+  <img src="imagens/iphone.jpg" alt="O Tena instalado no iPhone, na tela Início" width="17%">
+  <img src="imagens/iphone-tena-ai.jpg" alt="O Tena AI no iPhone lançando um gasto escrito em português" width="17%">
+</p>
+
+<sub>Imagens com os dados fictícios do exemplo que vem no app.</sub>
+
+## Usar
+
+### No iPhone
+
+1. Abra **https://renato-vf.github.io/TENA/** no Safari.
+2. Toque em Compartilhar (se não aparecer, toque antes em •••) e em **Adicionar à Tela de Início**.
+3. Abra o Tena pelo ícone novo e crie a planilha, ou importe uma do computador.
+
+A planilha fica guardada dentro do app, no próprio iPhone, e é salva sozinha a cada mudança.
+**Enviar cópia** manda o arquivo `.tena` pelo menu de compartilhar (Google Drive, WhatsApp, Arquivos) e
+**Importar planilha** traz uma de volta. Apagar o ícone apaga a planilha junto, por isso o Tena lembra de
+enviar uma cópia quando passa uma semana sem nenhuma. Passo a passo completo:
+[`pacotes/iphone/COMO INSTALAR NO IPHONE.txt`](pacotes/iphone/COMO%20INSTALAR%20NO%20IPHONE.txt).
+
+### No computador
+
+Use o `Tena.html` (gerado por `npm run build`, veja abaixo) ou abra o mesmo endereço do iPhone no Chrome ou
+no Edge. Cada planilha é um arquivo `.tena` que você salva onde quiser: no computador, num pendrive ou numa
+pasta do Google Drive. No Chrome e no Edge, o Tena salva sozinho no mesmo arquivo e avisa se ele mudou em
+outro computador. O pacote para o Windows (LEIA-ME e atalho na área de trabalho) está em
+[`pacotes/computador`](pacotes/computador).
+
+Um arquivo `.tena` abre nos dois lugares. O que você lança num deles não aparece sozinho no outro: para
+trocar, leve o arquivo de um para o outro.
+
+## O que ele faz
+
+- **Mês**: entradas e saídas por seção, contas fixas e parcelas, pago com um toque, em lista ou calendário.
+- **Início**: quanto dá para gastar até o fim do mês sem ficar no negativo, o saldo dia a dia desenhado como
+  paisagem, saúde financeira e o "Posso comprar?", que testa uma compra sem gravar nada.
+- **Tena AI**: entende frases como "abasteci o carro, 150 no crédito do Nubank" ou "paguei a fatura", lança,
+  dá baixa e responde perguntas. Funciona sem internet: são regras de português e o histórico da planilha.
+- **Cartões**: compras à vista, parceladas ou mensais caem sozinhas nas faturas certas.
+- **Financiamentos**, **metas** (com a reserva de emergência), **extrato** e **busca rápida** (Ctrl+K).
+- **Memórias**: cada ano fica guardado e encerrado, com relatório do ano ou do semestre em PDF.
+- **Colar código** de boleto ou Pix, lembretes na agenda (.ics) e exportação para o Excel com fórmulas.
+- **Senha**: a planilha inteira criptografada (AES-GCM 256), no arquivo, no iPhone e nas cópias enviadas.
+- **Cópias de segurança**: versões automáticas e cópia diária numa pasta (no computador) ou enviada (no iPhone).
+
+## Privacidade
+
+O Tena não tem servidor. Este repositório e o GitHub Pages guardam só o app. A planilha de cada pessoa fica
+no arquivo `.tena` ou dentro do app no iPhone, e só sai de lá quando a própria pessoa envia uma cópia.
+Planilhas `.tena` nunca entram neste repositório (estão no `.gitignore`).
+
+## Desenvolver
+
+Requisitos: Node.js 18 ou mais novo.
+
+| Comando | O que faz |
+| --- | --- |
+| `npm install` | Instala as dependências |
+| `npm run dev` | Abre em modo de desenvolvimento (http://localhost:5173) |
+| `npm run build` | Gera `dist/index.html`: o app inteiro num arquivo só, para usar como `Tena.html` |
+| `npm run build:iphone` | Gera também `dist-iphone/`, o site para instalar no iPhone, para conferir |
+| `npm run site` | Gera o site direto em `docs/`, a pasta que o GitHub Pages publica |
+| `npm run typecheck` | Confere os tipos do TypeScript |
+
+### Publicar uma versão nova
+
+1. Suba a versão em `package.json` e escreva o que mudou em [`HISTORICO.md`](HISTORICO.md).
+2. `npm run site` e faça o commit, com a pasta `docs/`.
+3. No iPhone, o app baixa a versão nova sozinho na próxima vez que abrir com internet e avisa.
+
+O GitHub Pages publica a pasta `docs/` da branch `main` (Settings › Pages).
+
+## Estrutura
+
+```
+├── src/                 código do app (React + TypeScript)
+│   ├── db/              dados: SQLite, cálculos, arquivo, cópias, iPhone, Tena AI
+│   ├── screens/         telas (Início, Mês, Cartões, Tena AI, Configurações…)
+│   ├── ui/              componentes, diálogos, cores, marca, janela de envio
+│   ├── lib/             formatação, leitura de boleto e Pix, agenda (.ics)
+│   └── xlsx/            exportação para o Excel, sem dependências
+├── iphone/              manifest, service worker e ícones do app do iPhone
+├── scripts/iphone.mjs   monta o site do iPhone a partir do build
+├── docs/                o site publicado pelo GitHub Pages (gerado: não edite à mão)
+├── pacotes/
+│   ├── computador/      LEIA-ME e atalho do Windows que acompanham o Tena.html
+│   └── iphone/          passo a passo para instalar no iPhone
+├── testes/              testes de ponta a ponta (Playwright, em Python)
+├── marca/               ícone do Tena em SVG
+└── imagens/             imagens deste README
+```
+
+Como as partes se encaixam, as regras de saldo, cartões e anos encerrados e o funcionamento no iPhone
+estão em [`ARQUITETURA.md`](ARQUITETURA.md). O que mudou em cada versão está em [`HISTORICO.md`](HISTORICO.md).
+
+## Testes
+
+Os testes abrem o app de verdade no Chrome e conferem telas, cálculos e fluxos inteiros.
+
+```bash
+pip install playwright
+npm run build            # e npm run build:iphone para testes/iphone.py
+python testes/final.py   # ou qualquer outro arquivo de testes/
+```
+
+Eles usam o Chrome em `/usr/bin/google-chrome`. Em outro lugar, informe o caminho na variável `CHROME`.
+As imagens que alguns testes tiram ficam em `testes/saida/`.

@@ -1,0 +1,213 @@
+// O Horizonte: o saldo dos próximos dias desenhado como uma paisagem.
+// Fica no painel principal do Início. A cor do brilho (definida no CSS pela classe
+// do painel) diz como está o mês: folga (verde), atenção (âmbar) ou aperto (coral).
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { PontoDia } from '../db/calc';
+import { fmtBRL, fmtDayMonth, weekday } from '../lib/format';
+import { semMovimento, useValorAnimado } from './kit';
+
+/** A abertura (número contando e linha se desenhando) acontece uma vez por sessão. */
+let jaAnimou = false;
+
+export function useAberturaDoInicio(): boolean {
+  const [animar] = useState(() => !jaAnimou && !semMovimento());
+  useEffect(() => {
+    jaAnimou = true;
+  }, []);
+  return animar;
+}
+
+/** Valor grande do painel: "R$" pequeno, reais grandes, centavos pequenos. */
+export function ValorGrande({ v, contar }: { v: number; contar?: boolean }) {
+  const x = useValorAnimado(v, { de: contar ? 0 : undefined, duracao: contar ? 1500 : 900 });
+  const abs = Math.abs(x);
+  const reais = Math.floor(abs / 100).toLocaleString('pt-BR');
+  const cent = String(abs % 100).padStart(2, '0');
+  return (
+    <span className="hz-num num">
+      <span className="sr-only">{fmtBRL(v)}</span>
+      <span aria-hidden="true" className="hz-num-vis">
+        {x < 0 && <span>−</span>}
+        <span className="hz-moeda">R$</span>
+        <span>{reais}</span>
+        <span className="hz-cent">,{cent}</span>
+      </span>
+    </span>
+  );
+}
+
+function compacto(c: number): string {
+  const v = Math.abs(c) / 100;
+  const s = c < 0 ? '−' : '';
+  if (v >= 1_000_000) return `${s}R$ ${(v / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`;
+  if (v >= 10_000) return `${s}R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil`;
+  return `${s}R$ ${Math.round(v).toLocaleString('pt-BR')}`;
+}
+
+/** Curva suave que não inventa picos (interpolação monotônica de Fritsch–Carlson). */
+function curva(xs: number[], ys: number[]): string {
+  const n = xs.length;
+  if (n === 1) return `M${xs[0]},${ys[0]}`;
+  const d: number[] = [];
+  const m: number[] = new Array(n).fill(0);
+  for (let i = 0; i < n - 1; i++) d[i] = (ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]);
+  m[0] = d[0];
+  m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) {
+      m[i] = 0;
+      m[i + 1] = 0;
+      continue;
+    }
+    const a = m[i] / d[i];
+    const b = m[i + 1] / d[i];
+    const s = a * a + b * b;
+    if (s > 9) {
+      const t = 3 / Math.sqrt(s);
+      m[i] = t * a * d[i];
+      m[i + 1] = t * b * d[i];
+    }
+  }
+  let p = `M${xs[0].toFixed(1)},${ys[0].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = xs[i + 1] - xs[i];
+    p += ` C${(xs[i] + h / 3).toFixed(1)},${(ys[i] + (m[i] * h) / 3).toFixed(1)} ${(xs[i + 1] - h / 3).toFixed(1)},${(ys[i + 1] - (m[i + 1] * h) / 3).toFixed(1)} ${xs[i + 1].toFixed(1)},${ys[i + 1].toFixed(1)}`;
+  }
+  return p;
+}
+
+export function Horizonte(props: { pontos: PontoDia[]; fimMes: string; minimo: { data: string; saldo: number } | null; animar: boolean; margem?: number }) {
+  const caixa = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(0);
+  const [foco, setFoco] = useState<number | null>(null);
+  const soltar = useRef<number>(0);
+  useEffect(() => () => window.clearTimeout(soltar.current), []);
+  const id = useId().replace(/:/g, '');
+  useLayoutEffect(() => {
+    const el = caixa.current;
+    if (!el) return;
+    const medir = () => setW(el.clientWidth);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const H = 176;
+  const topo = 70;
+  const fundo = H - 30;
+  const { pontos } = props;
+  const n = pontos.length;
+  const vals = pontos.map((p) => p.saldo);
+  const max = Math.max(...vals);
+  const min = Math.min(...vals);
+  const faixa = max - min || Math.max(Math.abs(max) * 0.25, 10000);
+  const lo = min - faixa * 0.55;
+  const hi = max + faixa * 0.05;
+  const X = (i: number) => (n > 1 ? (i / (n - 1)) * W : W / 2);
+  const Y = (v: number) => fundo - ((v - lo) / (hi - lo)) * (fundo - topo);
+  const xs = pontos.map((_, i) => X(i));
+  const ys = vals.map(Y);
+  const linha = W ? curva(xs, ys) : '';
+  const area = W ? `${linha} L${W},${H} L0,${H} Z` : '';
+  const iFim = pontos.findIndex((p) => p.data === props.fimMes);
+  const iMin = props.minimo ? pontos.findIndex((p) => p.data === props.minimo!.data) : -1;
+  const zero = lo < 0 && hi > 0 ? Y(0) : null;
+  const ultimo = pontos[n - 1];
+  const M = props.margem ?? 34; // rótulos alinhados com o texto do painel
+  const xm = iMin >= 0 ? X(iMin) : 0;
+  const ym = iMin >= 0 ? Y(vals[iMin]) : 0;
+  const minEsq = xm > W * 0.7;
+  const xmTexto = Math.min(Math.max(xm + (minEsq ? -14 : 14), M), W - M);
+
+  // Passar o mouse ou arrastar o dedo: mostra o saldo daquele dia.
+  const indice = (clientX: number) => {
+    const r = caixa.current!.getBoundingClientRect();
+    return Math.max(0, Math.min(n - 1, Math.round(((clientX - r.left) / Math.max(1, W)) * (n - 1))));
+  };
+  const f = foco !== null && foco < n ? foco : null;
+  const delta = f !== null && f > 0 ? vals[f] - vals[f - 1] : 0;
+  const bolhaX = f !== null ? Math.min(Math.max(X(f), 92), W - 92) : 0;
+
+  return (
+    <div
+      className={`hz-grafico ${props.animar ? 'animar' : ''} ${f !== null ? 'focado' : ''}`}
+      ref={caixa}
+      tabIndex={0}
+      aria-label="Saldo dia a dia. Use as setas para ver cada dia."
+      onPointerMove={(e) => { window.clearTimeout(soltar.current); setFoco(indice(e.clientX)); }}
+      onPointerDown={(e) => { window.clearTimeout(soltar.current); setFoco(indice(e.clientX)); }}
+      onPointerLeave={(e) => {
+        // no toque, a bolha fica um pouco na tela depois que o dedo sai
+        window.clearTimeout(soltar.current);
+        if (e.pointerType === 'mouse') setFoco(null);
+        else soltar.current = window.setTimeout(() => setFoco(null), 2600);
+      }}
+      onBlur={() => setFoco(null)}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          setFoco((v) => Math.max(0, Math.min(n - 1, (v ?? -1) + (e.key === 'ArrowRight' ? 1 : -1) + (v === null && e.key === 'ArrowLeft' ? 1 : 0))));
+        } else if (e.key === 'Escape') setFoco(null);
+      }}
+    >
+      {W > 0 && (
+        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Saldo previsto dia a dia até ${fmtDayMonth(ultimo.data)}`}>
+          <defs>
+            <linearGradient id={`hza${id}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" style={{ stopColor: 'var(--glow)', stopOpacity: 0.42 }} />
+              <stop offset="0.75" style={{ stopColor: 'var(--glow)', stopOpacity: 0.06 }} />
+              <stop offset="1" style={{ stopColor: 'var(--glow)', stopOpacity: 0 }} />
+            </linearGradient>
+          </defs>
+          {zero !== null && (
+            <g className="hz-zero">
+              <line x1={0} x2={W} y1={zero} y2={zero} />
+              <text x={W - 6} y={zero - 6} textAnchor="end">R$ 0</text>
+            </g>
+          )}
+          <path className="hz-area" d={area} fill={`url(#hza${id})`} />
+          <path className="hz-linha" d={linha} pathLength={1} />
+          {iFim > 0 && iFim < n - 1 && (
+            <g className="hz-fim">
+              <line x1={X(iFim)} x2={X(iFim)} y1={topo - 26} y2={H} />
+              <text x={X(iFim) + 8} y={topo - 14}>virada do mês</text>
+            </g>
+          )}
+          <g className="hz-rotulos">
+            <text x={M} y={H - 10}>hoje</text>
+            {iFim > 0 && iFim < n - 1 && <text x={X(iFim)} y={H - 10} textAnchor="middle">{fmtDayMonth(props.fimMes)}</text>}
+            <text x={W - M} y={H - 10} textAnchor="end">{fmtDayMonth(ultimo.data)}</text>
+          </g>
+          {f !== null && (
+            <g className="hz-cursor">
+              <line x1={X(f)} x2={X(f)} y1={8} y2={H} />
+              <circle cx={X(f)} cy={ys[f]} r={6} />
+            </g>
+          )}
+          {iMin >= 0 && (
+            <g className="hz-min">
+              <line className="hz-min-haste" x1={xm} x2={xm} y1={ym - 8} y2={ym - 30} />
+              <circle className="hz-halo" cx={xm} cy={ym} r={13} />
+              <circle cx={xm} cy={ym} r={5.5} />
+              <text x={xmTexto} y={ym - 50} textAnchor={minEsq ? 'end' : 'start'}>
+                <tspan className="hz-min-titulo">menor saldo do mês</tspan>
+                <tspan x={xmTexto} dy="1.3em">{compacto(vals[iMin])} em {fmtDayMonth(pontos[iMin].data)}</tspan>
+              </text>
+            </g>
+          )}
+        </svg>
+      )}
+      <div className="hz-bolha" aria-live="polite" style={{ left: bolhaX, opacity: f !== null ? 1 : 0 }}>
+        {f !== null && (
+          <>
+            <span className="hz-bolha-dia">{f === 0 ? 'Hoje' : `${weekday(pontos[f].data)}, ${fmtDayMonth(pontos[f].data)}`}</span>
+            <b className="num">{fmtBRL(vals[f])}</b>
+            {delta !== 0 && <span className={`hz-bolha-mov ${delta > 0 ? 'entra' : ''}`}>{delta > 0 ? 'entra' : 'sai'} {fmtBRL(Math.abs(delta))} neste dia</span>}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
