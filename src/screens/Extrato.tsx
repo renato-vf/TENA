@@ -83,7 +83,7 @@ export function ExtratoScreen(props: { ym: string; setYm: (ym: string) => void }
               <span className="row muted bold" style={{ gap: '0.375rem' }}>
                 <Wallet size={18} /> Quanto ainda posso gastar
                 <InfoPop titulo="Como é calculado" largura={360}>
-                  <p>Somando tudo o que ainda vai entrar e sair até {fmtDate(lastDay(ym))}, o Tena acha o dia em que o saldo fica mais baixo. O livre para gastar é esse menor saldo: o quanto dá para gastar sem a conta ficar negativa em nenhum dia.</p>
+                  <p>Somando tudo o que ainda vai entrar e sair até {fmtDate(lastDay(ym))}, o Trifena acha o dia em que o saldo fica mais baixo. O livre para gastar é esse menor saldo: o quanto dá para gastar sem a conta ficar negativa em nenhum dia.</p>
                   <p className="pop-nota">
                     {livre.margem ? `Já descontada a margem de segurança de ${fmtBRL(livre.margem)}. ` : ''}
                     {livre.conservador ? 'Modo conservador: só conta o dinheiro que já entrou.' : 'Conta também as entradas previstas que ainda não chegaram.'}{' '}

@@ -94,7 +94,7 @@ export interface Paleta {
   neutros?: Record<string, string>;
 }
 
-/** A identidade do Tena (petróleo e verde-folha). */
+/** A identidade do Trifena (petróleo e verde-folha). */
 export const PALETA_MARCA: Record<'claro' | 'escuro', Paleta> = {
   claro: { accent: '#02505b', accentText: '#ffffff', broto: '#2fd07f', brotoText: '#03261c', switchOn: '#1fbf6f', tinta: '#003d50', hzA: '#04505b', hzB: '#033a44', hzC: '#022730', hzLuz: 'rgba(10, 143, 134, 0.38)' },
   escuro: { accent: '#2fd07f', accentText: '#022c1f', broto: '#2fd07f', brotoText: '#03261c', switchOn: '#1fbf6f', tinta: '#e9f5f3', hzA: '#04505b', hzB: '#033a44', hzC: '#022730', hzLuz: 'rgba(10, 143, 134, 0.38)' },
@@ -211,7 +211,7 @@ export function limparPaleta() {
 
 /** Nomes das cores da paleta (para leitores de tela e dicas). */
 export const NOMES_CORES: Record<string, string> = {
-  '#02505b': 'Petróleo (cor do Tena)',
+  '#02505b': 'Petróleo (cor do Trifena)',
   '#2563eb': 'Azul',
   '#16a34a': 'Verde',
   '#ea580c': 'Laranja',

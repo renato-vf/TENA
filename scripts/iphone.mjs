@@ -1,4 +1,4 @@
-// Monta o site do Tena para instalar no iPhone, a partir do dist/index.html: acrescenta o manifest,
+// Monta o site do Trifena para instalar no iPhone, a partir do dist/index.html: acrescenta o manifest,
 // os ícones, o service worker e a marca "tena-app", que liga o modo em que a planilha fica guardada
 // no próprio aparelho.
 //   npm run build:iphone   → dist-iphone/ (para conferir ou hospedar em outro lugar)
@@ -24,7 +24,7 @@ const cabecalho = [
   '<link rel="apple-touch-icon" href="icones/icone-180.png" />',
   '<meta name="mobile-web-app-capable" content="yes" />',
   '<meta name="apple-mobile-web-app-capable" content="yes" />',
-  '<meta name="apple-mobile-web-app-title" content="Tena" />',
+  '<meta name="apple-mobile-web-app-title" content="Trifena" />',
   // "default": a barra de status acompanha o modo claro/escuro do iPhone e o app começa logo abaixo dela.
   '<meta name="apple-mobile-web-app-status-bar-style" content="default" />',
   '<meta name="format-detection" content="telephone=no" />',
@@ -51,4 +51,4 @@ cpSync(join(raiz, 'iphone', 'manifest.webmanifest'), join(saida, 'manifest.webma
 cpSync(join(raiz, 'iphone', 'icones'), join(saida, 'icones'), { recursive: true });
 // Os arquivos vão para o ar como estão (o GitHub Pages não passa nada pelo Jekyll).
 writeFileSync(join(saida, '.nojekyll'), '');
-console.log(`${process.argv[2] ?? 'dist-iphone'} pronto (Tena ${versaoApp}, ${resumo}).`);
+console.log(`${process.argv[2] ?? 'dist-iphone'} pronto (Trifena ${versaoApp}, ${resumo}).`);

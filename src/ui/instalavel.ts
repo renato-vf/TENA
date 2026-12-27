@@ -1,5 +1,5 @@
-// O Tena instalado pela tela de início (iPhone): o service worker guarda o app para abrir
-// sem internet, e o Tena avisa quando há uma versão nova.
+// O Trifena instalado pela tela de início (iPhone): o service worker guarda o app para abrir
+// sem internet, e o Trifena avisa quando há uma versão nova.
 import { abertoComoApp, MODO_APARELHO, pedirArmazenamentoDuradouro } from '../db/aparelho';
 import { store } from '../db/store';
 import { guardarNoAparelho } from '../db/file';
@@ -31,6 +31,6 @@ export function iniciarInstalavel() {
     .catch(() => undefined);
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!tinhaControlador) return; // primeira vez: o app acabou de ser guardado, não há o que avisar
-    toast('Versão nova do Tena instalada. Ela abre na próxima vez.', 'info', { rotulo: 'Abrir agora', fn: () => void recarregar() }, 12000);
+    toast('Versão nova do Trifena instalada. Ela abre na próxima vez.', 'info', { rotulo: 'Abrir agora', fn: () => void recarregar() }, 12000);
   });
 }

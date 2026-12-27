@@ -1,4 +1,4 @@
-// Um gerador de PDF pequeno, sem bibliotecas: textos (com as fontes do Tena dentro do arquivo), linhas,
+// Um gerador de PDF pequeno, sem bibliotecas: textos (com as fontes do Trifena dentro do arquivo), linhas,
 // retângulos e desenhos. Existe porque o app da tela de início do iPhone não tem como garantir a impressão
 // da página; o PDF pronto vai pelo menu de compartilhar.
 //
@@ -231,7 +231,7 @@ export class Pdf {
     const d = new Date();
     const p = (v: number) => String(v).padStart(2, '0');
     const data = `D:${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
-    const sobre = novo(`<< /Title ${utf16(info.titulo)}${info.autor ? ` /Author ${utf16(info.autor)}` : ''} /Creator (Tena) /Producer (Tena) /CreationDate (${data}) >>`);
+    const sobre = novo(`<< /Title ${utf16(info.titulo)}${info.autor ? ` /Author ${utf16(info.autor)}` : ''} /Creator (Trifena) /Producer (Trifena) /CreationDate (${data}) >>`);
     objetos[catalogo - 1] = `<< /Type /Catalog /Pages ${arvore} 0 R /Lang (pt-BR) /ViewerPreferences << /DisplayDocTitle true >> >>`;
     objetos[arvore - 1] = `<< /Type /Pages /Count ${filhos.length} /Kids [${filhos.map((id) => `${id} 0 R`).join(' ')}] >>`;
 

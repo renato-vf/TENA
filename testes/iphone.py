@@ -1,4 +1,4 @@
-"""5.3 e 5.4: Tena no iPhone (site para instalar na tela de início).
+"""5.3 e 5.4: Trifena no iPhone (site para instalar na tela de início).
 Simula um iPhone: sem acesso direto a arquivos, menu de compartilhar falso, "aberto como app",
 margens do entalhe. Serve o dist-iphone por http://localhost (o service worker precisa disso)."""
 import base64, http.server, os, shutil, socketserver, sys, threading, datetime
@@ -65,7 +65,7 @@ with sync_playwright() as p:
     check('nome do aparelho: iPhone', pg.evaluate('window.__tena.aparelho.NESTE') == 'neste iPhone')
     check('no Safari: pede para instalar antes de começar', pg.locator('.instalar').is_visible() and 'Adicionar à Tela de Início' in pg.inner_text('.instalar'))
     check('boas-vindas: "Importar planilha" no lugar de "Abrir"', pg.locator('.acao-grande', has_text='Importar planilha').count() == 1)
-    check('boas-vindas: avisa que apagar o ícone apaga os dados', 'Apagar o ícone do Tena apaga a planilha junto' in pg.inner_text('.welcome'))
+    check('boas-vindas: avisa que apagar o ícone apaga os dados', 'Apagar o ícone do Trifena apaga a planilha junto' in pg.inner_text('.welcome'))
     check('sem classe como-app numa aba do navegador', not pg.evaluate("document.documentElement.classList.contains('como-app')"))
     pg.screenshot(path=f'{SAIDA}/iphone_safari.png')
     ctx.close()
@@ -149,7 +149,7 @@ with sync_playwright() as p:
     raw = pg.evaluate("async () => { const b = new Uint8Array(await window.__compartilhados[0].arrayBuffer()); let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s); }")
     ok = d.evaluate("async (b64) => { const s = atob(b64); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return window.__tena.file.carregar(b, 'Minhas finanças.tena', null); }", raw)
     nd = d.evaluate("window.__tena.store.value(\"SELECT count(*) FROM lancamentos WHERE descricao IN ('Padaria do teste', 'Feira rápida')\")")
-    check('a cópia enviada abre no Tena do computador, com tudo', ok and nd == 2, nd)
+    check('a cópia enviada abre no Trifena do computador, com tudo', ok and nd == 2, nd)
     d.close()
 
     # ---------- Excel pelo menu de compartilhar ----------
@@ -234,7 +234,7 @@ with sync_playwright() as p:
     open(f'{SITE}/sw.js', 'w').write(sw.replace("const VERSAO = '", "const VERSAO = 'nova-"))
     pg.evaluate("async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); }")
     pg.wait_for_timeout(2500)
-    check('versão nova: avisa e oferece abrir agora', 'Versão nova do Tena' in pg.inner_text('.toasts'), pg.inner_text('.toasts'))
+    check('versão nova: avisa e oferece abrir agora', 'Versão nova do Trifena' in pg.inner_text('.toasts'), pg.inner_text('.toasts'))
     ks = pg.evaluate("caches.keys()")
     check('versão nova: só o cache novo fica', len(ks) == 1 and 'nova-' in ks[0], ks)
 
@@ -244,12 +244,12 @@ with sync_playwright() as p:
     # ---------- no computador (Chrome), o mesmo site segue com arquivos ----------
     ctx = b.new_context(viewport={'width': 1440, 'height': 900}, locale='pt-BR')
     pg = ctx.new_page(); pg.goto(URL); pg.wait_for_timeout(1200)
-    check('no Chrome do computador: modo arquivo, como o Tena.html', pg.evaluate('window.__tena.aparelho.MODO_APARELHO') is False and pg.locator('.acao-grande', has_text='Abrir planilha').count() == 1)
+    check('no Chrome do computador: modo arquivo, como o Trifena.html', pg.evaluate('window.__tena.aparelho.MODO_APARELHO') is False and pg.locator('.acao-grande', has_text='Abrir planilha').count() == 1)
     ctx.close()
 
-    # ---------- o Tena.html de sempre não muda ----------
+    # ---------- o Trifena.html de sempre não muda ----------
     pg = b.new_page(); pg.goto(APP); pg.wait_for_timeout(800)
-    check('Tena.html: sem modo aparelho e sem service worker', pg.evaluate('window.__tena.aparelho.MODO_APARELHO') is False and pg.evaluate("!document.querySelector('meta[name=tena-app]')"))
+    check('Trifena.html: sem modo aparelho e sem service worker', pg.evaluate('window.__tena.aparelho.MODO_APARELHO') is False and pg.evaluate("!document.querySelector('meta[name=tena-app]')"))
     b.close()
 
 srv.shutdown()

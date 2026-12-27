@@ -577,11 +577,11 @@ export function interpretar(texto: string, pendente?: Falta | null): Intencao {
   if (pagando && /\bfatura\b/.test(n) && !candidatos.length) {
     return { acao: 'aviso', texto: cartaoAchado ? `Não achei fatura em aberto do ${cartaoAchado.c.nome}.` : 'Não achei fatura em aberto.' };
   }
-  // Transferência entre as próprias contas não é gasto: o Tena ainda não tem um jeito próprio para ela.
+  // Transferência entre as próprias contas não é gasto: o Trifena ainda não tem um jeito próprio para ela.
   if (/\b(transferi|transferir|guardei|guardar|apliquei|investi|resgatei|depositei)\b/.test(n) && contaAchada && !cartaoAchado) {
     return {
       acao: 'aviso',
-      texto: 'Transferência entre as suas contas ainda não tem um jeito próprio no Tena, então não lancei nada. Para separar dinheiro todo mês, use uma meta na aba Metas.',
+      texto: 'Transferência entre as suas contas ainda não tem um jeito próprio no Trifena, então não lancei nada. Para separar dinheiro todo mês, use uma meta na aba Metas.',
     };
   }
 

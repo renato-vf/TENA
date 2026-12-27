@@ -8,7 +8,7 @@ import { anosDaPlanilha, encerradoEm, estadoDoAno, fecharAno, pendentesDoAno, pr
 import { extratoDoPeriodo, montarRelatorio, noPeriodo, type Periodo, type Relatorio } from '../db/relatorio';
 import { GraficoBarrasMes, GraficoEntradasSaidas } from '../ui/charts';
 import { Modal, Money, Progress, Seg, Switch } from '../ui/kit';
-import { MarcaT, PalavraTena } from '../ui/marca';
+import { MarcaT, PalavraTrifena } from '../ui/marca';
 import { confirmar, toast } from '../ui/servicos';
 import { fmtBRL, fmtDate, fmtDayMonth, monthName, monthShort, plural, todayISO } from '../lib/format';
 import { Info } from '../ui/pop';
@@ -124,7 +124,7 @@ function Pagina({ titulo, children, numero }: { titulo?: string; children: React
     <section className="rel-pagina">
       {titulo && <h2 className="rel-h2">{titulo}</h2>}
       {children}
-      <div className="rel-rodape"><span>Tena · {store.meta('nome')}</span><span>{numero}</span></div>
+      <div className="rel-rodape"><span>Trifena · {store.meta('nome')}</span><span>{numero}</span></div>
     </section>
   );
 }
@@ -136,7 +136,7 @@ function RelatorioView({ r, comExtrato, soExtrato }: { r: Relatorio; comExtrato:
   let pag = 0;
   const capa = (
     <div className="rel-capa">
-      <div className="row" style={{ gap: '0.75rem' }}><MarcaT size={40} /><PalavraTena altura={26} /></div>
+      <div className="row" style={{ gap: '0.75rem' }}><MarcaT size={40} /><PalavraTrifena altura={29} /></div>
       <div className="rel-capa-titulo">
         <span className="rel-sobre">{soExtrato ? 'Extrato' : 'Memórias'}</span>
         <h1>{soExtrato ? `Extrato de ${r.rotulo}` : r.periodo === 'ano' ? `Como foi o seu ${r.ano}` : `Como foi o ${r.rotulo}`}</h1>
@@ -266,7 +266,7 @@ function RelatorioView({ r, comExtrato, soExtrato }: { r: Relatorio; comExtrato:
           <h3>Suas anotações</h3>
           <div className="rel-notas">{r.notas.map((n) => <div key={n.ym}><b>{monthName(n.ym)}</b><span>{n.texto}</span></div>)}</div>
         </>}
-        <p className="small muted" style={{ marginTop: '1.25rem' }}>Recomendações feitas pelo Tena a partir dos seus lançamentos. Não substituem a orientação de um profissional.</p>
+        <p className="small muted" style={{ marginTop: '1.25rem' }}>Recomendações feitas pelo Trifena a partir dos seus lançamentos. Não substituem a orientação de um profissional.</p>
       </Pagina>
 
       {comExtrato && <Pagina numero={++pag} titulo={`Extrato de ${r.rotulo}`}><ExtratoTabela extrato={extrato} /></Pagina>}

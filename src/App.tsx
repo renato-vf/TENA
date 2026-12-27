@@ -10,7 +10,7 @@ import { EnvioHost } from './ui/envio';
 import { montarCsv, montarExcel } from './xlsx/exportar';
 import { DialogHost, Toasts } from './ui/host';
 import { Logo, Menu, Modal, type MenuItem } from './ui/kit';
-import { PalavraTena } from './ui/marca';
+import { PalavraTrifena } from './ui/marca';
 import { aplicarAparencia } from './ui/aparencia';
 import { ehCelular, ondeArquivo, useCelular } from './ui/celular';
 import { entrarDeslizando, voltarAgora } from './ui/gestos';
@@ -115,30 +115,30 @@ async function exportarAgenda() {
 function Ajuda({ onClose }: { onClose: () => void }) {
   const celular = useCelular();
   return (
-    <Modal titulo="Como usar o Tena" onClose={onClose} semRascunho largo rodape={<>
+    <Modal titulo="Como usar o Trifena" onClose={onClose} semRascunho largo rodape={<>
       <button className="btn" onClick={() => abrirTutorial()}>{celular ? 'Ver o tutorial' : 'Abrir o tutorial de primeiros passos'}</button>
       <span className="spacer" />
       <button className="btn primary" onClick={onClose}>Entendi</button>
     </>}>
       <div className="col small ajuda" style={{ gap: '0.75rem', lineHeight: 1.6 }}>
         {celular && (
-          <p><b>Andar pelo Tena.</b> O botão <b>Menu</b>, embaixo, abre todas as telas e as ações da planilha. O <b>+</b> lança um gasto ou uma entrada de qualquer lugar. Para voltar, arraste da borda esquerda para o meio ou toque em <b>‹</b>. As janelas também fecham quando você puxa o título para baixo.</p>
+          <p><b>Andar pelo Trifena.</b> O botão <b>Menu</b>, embaixo, abre todas as telas e as ações da planilha. O <b>+</b> lança um gasto ou uma entrada de qualquer lugar. Para voltar, arraste da borda esquerda para o meio ou toque em <b>‹</b>. As janelas também fecham quando você puxa o título para baixo.</p>
         )}
-        <p><b>1. Lance o que entra e o que sai.</b> {celular ? <>O <b>+</b> funciona em qualquer tela.</> : <>O botão <b>+ Novo lançamento</b> (ou a tecla <b>N</b>) funciona em qualquer tela.</>} Ao escrever a descrição, o Tena sugere os lançamentos que você já fez: escolha um e ele preenche o resto. Na tela <b>Mês</b>, cada seção também tem o botão <b>Adicionar</b>. Marque <b>todo mês</b> para contas que se repetem. Prefere ver por dia? Use <b>Calendário</b>, no alto do Mês. Tem o código do boleto ou do Pix? Em <b>{celular ? 'Novo gasto' : 'Novo lançamento'}</b>, use <b>Colar código</b>: o valor e o vencimento são preenchidos sozinhos.</p>
+        <p><b>1. Lance o que entra e o que sai.</b> {celular ? <>O <b>+</b> funciona em qualquer tela.</> : <>O botão <b>+ Novo lançamento</b> (ou a tecla <b>N</b>) funciona em qualquer tela.</>} Ao escrever a descrição, o Trifena sugere os lançamentos que você já fez: escolha um e ele preenche o resto. Na tela <b>Mês</b>, cada seção também tem o botão <b>Adicionar</b>. Marque <b>todo mês</b> para contas que se repetem. Prefere ver por dia? Use <b>Calendário</b>, no alto do Mês. Tem o código do boleto ou do Pix? Em <b>{celular ? 'Novo gasto' : 'Novo lançamento'}</b>, use <b>Colar código</b>: o valor e o vencimento são preenchidos sozinhos.</p>
         <p><b>Tena AI.</b> Prefere escrever do seu jeito? {celular ? 'Em' : 'Na aba'} <b>Tena AI</b>, conte o que aconteceu: "abasteci o carro, 150 no crédito do Nubank", "recebi 800 do cachê", "luz 230 vence dia 10". Ele lança, dá baixa ("paguei a fatura") e responde perguntas como "quanto posso gastar?" ou "o que vence esta semana?". Cada resposta mostra o que foi feito, com <b>Desfazer</b> e <b>Editar</b>. Ele funciona sem internet e aprende com os seus lançamentos a categoria de cada gasto.</p>
         <p><b>2. Cartões.</b> Cadastre o cartão com o dia do fechamento e do vencimento e lance cada compra uma vez (à vista, parcelada ou todo mês). As parcelas vão para as faturas certas e cada fatura entra sozinha no mês, no extrato e no ano.</p>
-        <p><b>3. Financiamentos.</b> Informe a parcela, o total de parcelas, quantas já pagou e quanto falta pagar hoje (o valor de quitação que o banco mostra). As parcelas entram sozinhas nos meses e o Tena simula quanto você economiza adiantando.</p>
+        <p><b>3. Financiamentos.</b> Informe a parcela, o total de parcelas, quantas já pagou e quanto falta pagar hoje (o valor de quitação que o banco mostra). As parcelas entram sozinhas nos meses e o Trifena simula quanto você economiza adiantando.</p>
         <p><b>4. Metas.</b> Crie a reserva de emergência e outros objetivos. O valor mensal entra como "Guardar dinheiro" e já sai do quanto você pode gastar.</p>
         <p><b>5. Veja quanto pode gastar.</b> O <b>Início</b> mostra o livre para gastar e o Horizonte ({celular ? 'passe o dedo' : 'passe o mouse ou o dedo'} para ver o saldo de cada dia), a saúde financeira e o botão <b>Posso comprar?</b>, que testa uma compra sem gravar nada. Os números com uma setinha mostram os detalhes ao {celular ? '' : 'passar o mouse ou '}tocar, e o <b>ⓘ</b> explica cada coisa. Logo abaixo do número grande fica o <b>Em conta hoje</b>, que muda quando você dá baixa numa conta. O livre para gastar muitas vezes não muda: ele já contava com as contas do mês. Em <b>Saldo hoje</b>, o botão <b>Conferir</b> iguala o saldo ao do banco.</p>
-        <p><b>6. Memórias.</b> Cada ano fica guardado {celular ? 'em' : 'na aba'} <b>Memórias</b>. Em janeiro, o Tena avisa para encerrar o ano anterior (se você não fizer, ele encerra sozinho depois de 31 de janeiro). Ano encerrado não muda mais, mas dá para rever tudo, tirar o extrato e gerar o relatório do ano ou de um semestre em PDF, com um plano para o próximo período.</p>
+        <p><b>6. Memórias.</b> Cada ano fica guardado {celular ? 'em' : 'na aba'} <b>Memórias</b>. Em janeiro, o Trifena avisa para encerrar o ano anterior (se você não fizer, ele encerra sozinho depois de 31 de janeiro). Ano encerrado não muda mais, mas dá para rever tudo, tirar o extrato e gerar o relatório do ano ou de um semestre em PDF, com um plano para o próximo período.</p>
         {MODO_APARELHO && (
-          <p><b>7. No {APARELHO}.</b> A planilha fica guardada dentro do app, {NESTE}, e é salva sozinha a cada mudança. Para levar ao computador ou ter uma cópia guardada, use <b>{ondeArquivo()} › Enviar cópia</b>: ela vai pelo menu de compartilhar (Google Drive, WhatsApp, Arquivos). Para trazer uma planilha do computador, use <b>{ondeArquivo()} › Importar{celular ? '' : ' planilha'}</b>. Apagar o ícone do Tena apaga os dados junto, então envie uma cópia de vez em quando.</p>
+          <p><b>7. No {APARELHO}.</b> A planilha fica guardada dentro do app, {NESTE}, e é salva sozinha a cada mudança. Para levar ao computador ou ter uma cópia guardada, use <b>{ondeArquivo()} › Enviar cópia</b>: ela vai pelo menu de compartilhar (Google Drive, WhatsApp, Arquivos). Para trazer uma planilha do computador, use <b>{ondeArquivo()} › Importar{celular ? '' : ' planilha'}</b>. Apagar o ícone do Trifena apaga os dados junto, então envie uma cópia de vez em quando.</p>
         )}
-        <p><b>{MODO_APARELHO ? '8. No computador.' : '7. Salve o arquivo.'}</b> Tudo fica num arquivo <b>.tena</b>. No Chrome e no Edge, ele é salvo sozinho no mesmo arquivo. Para usar em outro computador, leve no pendrive ou guarde numa pasta do <b>Google Drive</b>: abra o <b>Tena.html</b> e depois o arquivo. Se a planilha mudar no outro computador enquanto está aberta aqui, o Tena avisa. Arquivos antigos (.compasso) também abrem.</p>
+        <p><b>{MODO_APARELHO ? '8. No computador.' : '7. Salve o arquivo.'}</b> Tudo fica num arquivo <b>.tena</b>. No Chrome e no Edge, ele é salvo sozinho no mesmo arquivo. Para usar em outro computador, leve no pendrive ou guarde numa pasta do <b>Google Drive</b>: abra o <b>Trifena.html</b> e depois o arquivo. Se a planilha mudar no outro computador enquanto está aberta aqui, o Trifena avisa. Arquivos antigos (.compasso) também abrem.</p>
         <p><b>Busca rápida.</b> {celular ? 'A lupa, no alto,' : 'Ctrl+K (ou a lupa no topo)'} acha qualquer conta ou compra pelo nome, leva a qualquer tela e faz as ações mais usadas.</p>
         {!MODO_APARELHO && !celular && <p><b>Atalhos:</b> N novo lançamento · Ctrl+K buscar · Ctrl+S salvar · Ctrl+Shift+S salvar como · Ctrl+O abrir · Ctrl+Z desfazer · Ctrl+Y refazer · Alt+← / Alt+→ mês anterior / próximo.</p>}
-        <p className="muted">Seus dados não saem do seu {MODO_APARELHO ? 'aparelho' : 'computador'}: o Tena não usa internet. Para proteger o arquivo, defina uma senha em Configurações › Senha e arquivo. O olho na barra de cima esconde os valores quando alguém está olhando.</p>
-        <p className="muted" style={{ textAlign: 'center' }}>Tena, versão {VERSAO} · O nome é uma homenagem à Tena.</p>
+        <p className="muted">Seus dados não saem do seu {MODO_APARELHO ? 'aparelho' : 'computador'}: o Trifena não usa internet. Para proteger o arquivo, defina uma senha em Configurações › Senha e arquivo. O olho na barra de cima esconde os valores quando alguém está olhando.</p>
+        <p className="muted" style={{ textAlign: 'center' }}>Trifena, versão {VERSAO} · O nome é uma homenagem à Trifena, a Tena.</p>
       </div>
     </Modal>
   );
@@ -496,7 +496,7 @@ function Shell() {
             <Logo size={36} />
           </div>
           <div className="brand-text">
-            <div className="brand-name"><PalavraTena altura={17} /></div>
+            <div className="brand-name"><PalavraTrifena altura={20} /></div>
             <div className="brand-file ellipsis" title={store.file.fileName}>{store.meta('nome')}</div>
           </div>
         </div>

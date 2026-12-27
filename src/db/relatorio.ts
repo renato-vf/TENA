@@ -305,7 +305,7 @@ export function montarRelatorio(ano: number, periodo: Periodo): Relatorio {
       ].filter(Boolean).join(' '),
       meta: 'Zero atrasos',
     });
-    plano.push('Levar os vencimentos para a agenda do celular (no menu do Tena, em Lembretes).');
+    plano.push('Levar os vencimentos para a agenda do celular (no menu do Trifena, em Lembretes).');
   }
   if (diasNoVermelho > 0) {
     rec.push({ titulo: 'Dias no vermelho', texto: `A conta ficou negativa em ${plural(diasNoVermelho, 'dia', 'dias')}. Quando as contas vencem antes de o dinheiro entrar, pedir a mudança do vencimento resolve sem gastar nada.` });

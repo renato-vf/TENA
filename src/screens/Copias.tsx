@@ -71,7 +71,7 @@ export function CopiasSeguranca() {
         icone={<ShieldCheck size={17} />}
         descricao={
           MODO_APARELHO
-            ? `Celular quebra e é roubado, e apagar o ícone do Tena apaga a planilha junto. Guarde cópias fora do ${APARELHO}: no Google Drive, no WhatsApp ou no computador.`
+            ? `Celular quebra e é roubado, e apagar o ícone do Trifena apaga a planilha junto. Guarde cópias fora do ${APARELHO}: no Google Drive, no WhatsApp ou no computador.`
             : 'Pendrive estraga e computador quebra. Guarde cópias da planilha num lugar diferente do arquivo principal: outra pasta, outro pendrive, um HD externo.'
         }
       >
@@ -85,7 +85,7 @@ export function CopiasSeguranca() {
         ) : suportaPasta ? (
           <Linha
             rotulo={pasta ? <span className="row" style={{ gap: '0.375rem' }}><FolderCheck size={16} className="pos" aria-hidden /> Pasta de cópias: <b>{pasta}</b></span> : 'Cópia diária numa pasta'}
-            dica={`${pasta ? '' : 'Escolha uma pasta e o Tena grava ali uma cópia por dia, com a data no nome, guardando as 30 mais recentes. '}${ultimo ? `Última cópia: ${quando(ultimo)}.` : 'Nenhuma cópia feita ainda.'}`}
+            dica={`${pasta ? '' : 'Escolha uma pasta e o Trifena grava ali uma cópia por dia, com a data no nome, guardando as 30 mais recentes. '}${ultimo ? `Última cópia: ${quando(ultimo)}.` : 'Nenhuma cópia feita ainda.'}`}
           >
             <button className="btn primary sm" onClick={() => void fazerCopiaAgora()}>{pasta ? 'Fazer cópia agora' : 'Escolher pasta e fazer cópia'}</button>
             {pasta && <button className="btn sm" onClick={async () => avisarResultado(await escolherPasta())}>Trocar pasta</button>}
@@ -102,7 +102,7 @@ export function CopiasSeguranca() {
       <Grupo
         titulo={`Versões guardadas ${MODO_APARELHO ? NESTE : 'neste computador'}`}
         icone={<History size={17} />}
-        descricao={`O Tena guarda sozinho, dentro ${MODO_APARELHO ? 'do app' : 'do navegador'}, a planilha como estava ao abrir e a cada 4 horas de uso (as 20 últimas). Servem para desfazer um engano grande.`}
+        descricao={`O Trifena guarda sozinho, dentro ${MODO_APARELHO ? 'do app' : 'do navegador'}, a planilha como estava ao abrir e a cada 4 horas de uso (as 20 últimas). Servem para desfazer um engano grande.`}
       >
         {versoes.length ? (
           versoes.map((v) => (
@@ -134,12 +134,12 @@ export function LembreteCopia() {
       {MODO_APARELHO ? (
         <span className="grow">
           {dias >= 3650 ? `Esta planilha ainda não tem cópia fora do ${APARELHO}.` : `Faz ${dias} dias que nenhuma cópia sai do ${APARELHO}.`} Se ele quebrar
-          ou o ícone do Tena for apagado, a planilha vai junto.
+          ou o ícone do Trifena for apagado, a planilha vai junto.
         </span>
       ) : (
         <span className="grow">
           {dias >= 3650 ? 'Esta planilha ainda não tem cópia de segurança.' : `Faz ${dias} dias que esta planilha não tem uma cópia de segurança.`}{' '}
-          {suportaPasta ? 'Escolha uma pasta (outro pendrive ou HD) e o Tena passa a fazer uma cópia por dia.' : 'Baixe uma cópia e guarde num lugar diferente do arquivo principal.'}
+          {suportaPasta ? 'Escolha uma pasta (outro pendrive ou HD) e o Trifena passa a fazer uma cópia por dia.' : 'Baixe uma cópia e guarde num lugar diferente do arquivo principal.'}
         </span>
       )}
       <button className="btn sm" onClick={() => setFechado(true)}>Depois</button>

@@ -176,7 +176,7 @@ function PassoInicio() {
       </div>
       <div className="tut-ideias">
         <div><ArrowDownCircle size={20} className="pos" /><span className="col tut-ideia-txt" style={{ gap: '0.25rem' }}><b>Tudo o que entra e sai</b><span className="small muted">As contas que se repetem aparecem sozinhas em todos os meses.</span></span></div>
-        <div><Wallet size={20} /><span className="col tut-ideia-txt" style={{ gap: '0.25rem' }}><b>Quanto dá para gastar</b><span className="small muted">O Tena olha o mês inteiro e diz quanto sobra sem a conta ficar negativa.</span></span></div>
+        <div><Wallet size={20} /><span className="col tut-ideia-txt" style={{ gap: '0.25rem' }}><b>Quanto dá para gastar</b><span className="small muted">O Trifena olha o mês inteiro e diz quanto sobra sem a conta ficar negativa.</span></span></div>
         <div><CreditCard size={20} /><span className="col tut-ideia-txt" style={{ gap: '0.25rem' }}><b>Cartões e parcelas</b><span className="small muted">Cada compra cai na fatura certa, e a fatura entra no mês do vencimento.</span></span></div>
       </div>
       <p className="small muted" style={{ margin: 0 }}>Pode pular qualquer passo. Dá para voltar depois pelo Início ou em <b>Como usar</b>.</p>
@@ -246,7 +246,7 @@ function PassoLinhas({ registrar, tipo }: { registrar: Registrar; tipo: 'entrada
     <div className="col" style={{ gap: '1rem' }}>
       {entrada ? (
         <Explica icone={<ArrowDownCircle size={22} />} titulo="O dinheiro que entra todo mês">
-          Salário, aposentadoria, aulas, pensão: o que entra com regularidade. O Tena repete sozinho em todos os meses.
+          Salário, aposentadoria, aulas, pensão: o que entra com regularidade. O Trifena repete sozinho em todos os meses.
           Se a sua renda varia (cachês, freelas), lance aqui só o que é certo e os trabalhos avulsos depois, no mês em que forem combinados.
         </Explica>
       ) : (
@@ -296,7 +296,7 @@ function PassoCartoes({ registrar }: { registrar: Registrar }) {
   return (
     <div className="col" style={{ gap: '1rem' }}>
       <Explica icone={<CreditCard size={22} />} titulo="Seus cartões de crédito">
-        Com o dia em que a fatura fecha e o dia em que vence, o Tena sabe em qual fatura cai cada compra. As faturas entram sozinhas no mês do vencimento.
+        Com o dia em que a fatura fecha e o dia em que vence, o Trifena sabe em qual fatura cai cada compra. As faturas entram sozinhas no mês do vencimento.
         Se não tem cartão, pode pular.
       </Explica>
       {ja.length > 0 && (
@@ -355,7 +355,7 @@ function PassoFinanciamentos({ registrar }: { registrar: Registrar }) {
     <div className="col" style={{ gap: '1rem' }}>
       <Explica icone={<Landmark size={22} />} titulo="Financiamentos e empréstimos">
         Carro, casa, empréstimo, consignado. Informe a parcela e quantas faltam: as parcelas entram em cada mês até a última. Com o valor para
-        quitar que aparece no app do banco, o Tena mostra quanto você economiza adiantando parcelas. Se não tem, pode pular.
+        quitar que aparece no app do banco, o Trifena mostra quanto você economiza adiantando parcelas. Se não tem, pode pular.
       </Explica>
       {criados.length > 0 && <div className="small pos">✓ Criado{criados.length > 1 ? 's' : ''}: {criados.join(', ')}</div>}
       <div className="form-grid">
@@ -404,7 +404,7 @@ function PassoReserva({ registrar }: { registrar: Registrar }) {
       {jaTem ? (
         <div className="alerta info small"><CheckCircle2 size={16} /><span>Você já tem uma reserva de emergência na aba Metas.</span></div>
       ) : !custo ? (
-        <div className="alerta small"><LifeBuoy size={16} /><span>Lance as contas fixas (passo 4) para o Tena calcular o seu custo de vida. Ou crie a reserva depois, na aba <b>Metas</b>.</span></div>
+        <div className="alerta small"><LifeBuoy size={16} /><span>Lance as contas fixas (passo 4) para o Trifena calcular o seu custo de vida. Ou crie a reserva depois, na aba <b>Metas</b>.</span></div>
       ) : (
         <>
           <p style={{ margin: 0 }}>Pelo que você lançou, um mês custa cerca de <b>{fmtBRL(custo)}</b>.</p>
@@ -476,7 +476,7 @@ function PassoFim() {
         {MODO_APARELHO ? (
           <span>No dia a dia: quando pagar uma conta, toque no círculo ao lado dela. A planilha é salva sozinha, {NESTE}. De vez em quando, use <b>Menu › Enviar cópia</b> para guardar uma cópia fora daqui.</span>
         ) : (
-          <span>No dia a dia: quando pagar uma conta, {ehCelular() ? 'toque' : 'clique'} no círculo ao lado dela. {ehCelular() ? <>Para salvar, use <b>Menu › Salvar</b>.</> : <>Salve com <b>Ctrl+S</b>; no Chrome e no Edge, depois disso o Tena salva sozinho.</>}</span>
+          <span>No dia a dia: quando pagar uma conta, {ehCelular() ? 'toque' : 'clique'} no círculo ao lado dela. {ehCelular() ? <>Para salvar, use <b>Menu › Salvar</b>.</> : <>Salve com <b>Ctrl+S</b>; no Chrome e no Edge, depois disso o Trifena salva sozinho.</>}</span>
         )}
       </div>
     </div>

@@ -72,7 +72,7 @@ function ListaDeAjustes({ abrir }: { abrir: (a: Aba) => void }) {
           })}
         </div>
       ))}
-      <p className="cfg-versao">Tena, versão {VERSAO}</p>
+      <p className="cfg-versao">Trifena, versão {VERSAO}</p>
     </div>
   );
 }
@@ -290,7 +290,7 @@ function Secoes() {
                     {s.tipo === 'entrada' ? <ArrowDownLeft size={14} className="pos" aria-hidden /> : <ArrowUpRight size={14} className="neg" aria-hidden />}
                     {celular ? (s.tipo === 'entrada' ? 'Entra' : 'Sai') : s.tipo === 'entrada' ? 'Dinheiro que entra' : 'Dinheiro que sai'}
                     {' · '}
-                    {s.sistema ? (celular ? 'automática' : `automática: ${SECAO_SISTEMA[s.sistema] ?? 'usada pelo Tena'}`) : n ? plural(n, 'lançamento', 'lançamentos') : 'vazia'}
+                    {s.sistema ? (celular ? 'automática' : `automática: ${SECAO_SISTEMA[s.sistema] ?? 'usada pelo Trifena'}`) : n ? plural(n, 'lançamento', 'lançamentos') : 'vazia'}
                   </span>
                 </button>
                 <div className="lista-aj-acoes">
@@ -463,7 +463,7 @@ export function ConferirSaldo({ conta, onClose }: { conta: Conta; onClose: () =>
         </>
       }
     >
-      <p>Pelo Tena, esta conta tem hoje <b><Money v={calculado} /></b>.</p>
+      <p>Pelo Trifena, esta conta tem hoje <b><Money v={calculado} /></b>.</p>
       <Field label="Quanto o app do banco mostra agora?" htmlFor="cs-real"><MoneyInput id="cs-real" autoFocus value={real} onChange={setReal} /></Field>
       {real !== null && (
         dif === 0 ? <div className="alerta info small">Tudo certo: os saldos batem.</div> : (
@@ -609,7 +609,7 @@ function ArquivoNoAparelho() {
     <Grupo titulo="Arquivo">
       <Linha
         rotulo={`${nomeDe(store.file.fileName)}, guardada ${NESTE}`}
-        dica={`Salva sozinha a cada mudança${store.lastSavedAt ? ` (a última às ${fmtTime(store.lastSavedAt)})` : ''}. Fica dentro do app: apagar o ícone do Tena apaga a planilha junto.`}
+        dica={`Salva sozinha a cada mudança${store.lastSavedAt ? ` (a última às ${fmtTime(store.lastSavedAt)})` : ''}. Fica dentro do app: apagar o ícone do Trifena apaga a planilha junto.`}
       >
         <button className="btn sm" onClick={() => pedirEnvio()}>Enviar cópia…</button>
       </Linha>
@@ -648,7 +648,7 @@ function Seguranca() {
             rotulo={protegido ? 'Protegida com senha' : 'Sem senha'}
             dica={
               MODO_APARELHO
-                ? <>Com senha, a planilha é criptografada, aqui e nas cópias enviadas: no Google Drive ou no WhatsApp, ninguém lê os dados sem ela. O Tena pede a senha toda vez que abre. <b>Não existe recuperação</b>: esquecendo a senha, a planilha não abre mais.</>
+                ? <>Com senha, a planilha é criptografada, aqui e nas cópias enviadas: no Google Drive ou no WhatsApp, ninguém lê os dados sem ela. O Trifena pede a senha toda vez que abre. <b>Não existe recuperação</b>: esquecendo a senha, a planilha não abre mais.</>
                 : <>Com senha, o arquivo inteiro é criptografado: se o pendrive se perder, ou no Google Drive, ninguém lê os dados sem ela. <b>Não existe recuperação</b>: esquecendo a senha, o arquivo não abre mais.</>
             }
           >

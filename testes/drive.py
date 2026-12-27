@@ -1,5 +1,5 @@
 """Planilha numa pasta sincronizada (Google Drive): o arquivo muda no outro computador
-enquanto está aberto aqui. O Tena tem de perceber, recarregar sozinho quando não há nada
+enquanto está aberto aqui. O Trifena tem de perceber, recarregar sozinho quando não há nada
 por gravar e perguntar quando os dois lados mudaram — nunca gravar por cima calado."""
 import re, sys
 from playwright.sync_api import sync_playwright

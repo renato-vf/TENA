@@ -1,18 +1,18 @@
-﻿TENA NO IPHONE
-Versão 5.4 · dezembro de 2026
+﻿TRIFENA NO IPHONE
+Versão 5.5 · dezembro de 2026
 
-O Tena instalado como um app na tela de início do iPhone. A planilha fica guardada
+O Trifena instalado como um app na tela de início do iPhone. A planilha fica guardada
 dentro do app, no próprio iPhone, e é salva sozinha a cada mudança. Funciona sem
 internet. Nada vai para a nuvem: só sai do iPhone a cópia que você mandar.
 
-Para isso, o Tena precisa estar num endereço da internet (só o app, sem nenhum dado
+Para isso, o Trifena precisa estar num endereço da internet (só o app, sem nenhum dado
 seu). O GitHub Pages hospeda de graça. Você faz isso uma vez, pelo computador.
 
 
-1. COLOCAR O TENA NO AR (UMA VEZ, NO COMPUTADOR, UNS 10 MINUTOS)
+1. COLOCAR O TRIFENA NO AR (UMA VEZ, NO COMPUTADOR, UNS 10 MINUTOS)
 1. Entre em github.com com a sua conta.
 2. Clique no "+" no alto, à direita, e depois em "New repository".
-3. Em "Repository name", escreva: tena
+3. Em "Repository name", escreva: trifena
    Deixe "Public" marcado (o GitHub só publica de graça o que é público; ali fica o
    app, nunca os seus dados). Clique em "Create repository".
 4. Na página que abrir, clique no link "uploading an existing file".
@@ -22,8 +22,8 @@ seu). O GitHub Pages hospeda de graça. Você faz isso uma vez, pelo computador.
 6. Clique no botão verde "Commit changes".
 7. Clique na aba "Settings" (no alto) e depois em "Pages" (no menu da esquerda).
    Em "Branch", escolha "main" e "/ (root)" e clique em "Save".
-8. Espere uns 2 minutos e recarregue a página. Aparece o endereço do seu Tena:
-   https://SEU-USUARIO.github.io/tena/
+8. Espere uns 2 minutos e recarregue a página. Aparece o endereço do seu Trifena:
+   https://SEU-USUARIO.github.io/trifena/
 
 
 2. INSTALAR NO IPHONE
@@ -31,7 +31,7 @@ seu). O GitHub Pages hospeda de graça. Você faz isso uma vez, pelo computador.
 2. Toque em Compartilhar (o quadrado com a seta para cima; se ele não aparecer,
    toque antes em "...") e depois em "Adicionar à Tela de Início". Se aparecer
    "Abrir como App Web", deixe ligado. Toque em "Adicionar".
-3. Abra o Tena pelo ícone novo e crie a sua planilha, ou importe a do computador.
+3. Abra o Trifena pelo ícone novo e crie a sua planilha, ou importe a do computador.
    Faça isso pelo ícone, não pelo Safari: o que for criado no Safari não passa para
    o app.
 
@@ -52,13 +52,13 @@ seu). O GitHub Pages hospeda de graça. Você faz isso uma vez, pelo computador.
 2. Google Drive: no app Arquivos do iPhone, o Drive aparece em "Locais" (se o app do
    Google Drive estiver instalado; em Arquivos, toque em "..." > Editar para ligar).
    WhatsApp: toque no arquivo, depois em Compartilhar > "Salvar em Arquivos".
-3. No Tena: Menu > Importar, e escolha o arquivo.
+3. No Trifena: Menu > Importar, e escolha o arquivo.
 
 
 5. DO IPHONE PARA O COMPUTADOR (OU SÓ PARA GUARDAR UMA CÓPIA)
-No Tena: Menu > Enviar cópia > Compartilhar, e escolha Google Drive, WhatsApp ou
+No Trifena: Menu > Enviar cópia > Compartilhar, e escolha Google Drive, WhatsApp ou
 Salvar em Arquivos. O arquivo leva a data no nome (ex.: Minhas finanças
-2026-12-26.tena). No computador, abra com o Tena.html.
+2026-12-26.tena). No computador, abra com o Trifena.html.
 
 
 IMPORTANTE
@@ -67,13 +67,13 @@ IMPORTANTE
   de mexer no computador, e o contrário também.
 - Importar substitui a planilha do iPhone. A que estava antes fica guardada em
   Configurações > Senha e arquivo > Planilha anterior, para voltar se precisar.
-- Apagar o ícone do Tena apaga a planilha do iPhone junto. Envie uma cópia de vez em
-  quando: depois de uma semana sem nenhuma, o Tena lembra você no Início.
+- Apagar o ícone do Trifena apaga a planilha do iPhone junto. Envie uma cópia de vez em
+  quando: depois de uma semana sem nenhuma, o Trifena lembra você no Início.
 - Com senha (Configurações > Senha e arquivo), a planilha fica criptografada no iPhone
-  e nas cópias enviadas, e o Tena pede a senha toda vez que abre.
+  e nas cópias enviadas, e o Trifena pede a senha toda vez que abre.
 
 
 VERSÃO NOVA
-Quando houver uma versão nova do Tena, repita os passos 4 a 6 da parte 1 com os
+Quando houver uma versão nova do Trifena, repita os passos 4 a 6 da parte 1 com os
 arquivos novos (o GitHub troca os antigos). Na próxima vez que você abrir o app com
 internet, o iPhone baixa a versão nova e avisa. A sua planilha continua igual.

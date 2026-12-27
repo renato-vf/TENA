@@ -95,14 +95,14 @@ function FinanciamentoDialog(props: { f?: Financiamento; onClose: () => void }) 
         <Field label="Total de parcelas do contrato" htmlFor="fi-total">
           <input id="fi-total" type="number" min={1} max={600} className="input" value={total} onChange={(e) => setTotal(Math.max(1, Math.min(600, Number(e.target.value) || 1)))} />
         </Field>
-        <Field label="Parcelas já pagas" htmlFor="fi-pagas" hint="Antes de começar a usar o Tena.">
+        <Field label="Parcelas já pagas" htmlFor="fi-pagas" hint="Antes de começar a usar o Trifena.">
           <input id="fi-pagas" type="number" min={0} max={599} className="input" value={pagas} onChange={(e) => setPagas(Math.max(0, Number(e.target.value) || 0))} />
         </Field>
         <Field label={`Vencimento da próxima parcela (${pagas + 1}ª)`} htmlFor="fi-prim">
           <input id="fi-prim" type="date" className="input" value={primeira} onChange={(e) => setPrimeira(e.target.value)} />
         </Field>
         <Field label="Quanto falta pagar hoje (valor real)" htmlFor="fi-real"
-          hint="Opcional. É o valor para quitar que aparece no app do banco ou no boleto de quitação. Com ele, o Tena mostra quanto você economiza adiantando parcelas.">
+          hint="Opcional. É o valor para quitar que aparece no app do banco ou no boleto de quitação. Com ele, o Trifena mostra quanto você economiza adiantando parcelas.">
           <MoneyInput id="fi-real" value={saldoReal} onChange={setSaldoReal} placeholder="Opcional" />
         </Field>
         {listaContas.length > 1 && (
@@ -257,7 +257,7 @@ function CardFinanciamento({ r, editar, antecipar, atualizar }: { r: ResumoFinan
           <Info titulo="De onde vem esse valor">
             {r.f.saldo_real_em
               ? `Usa o valor de quitação que você informou em ${fmtDate(r.f.saldo_real_em)}. Nos dias seguintes ele vira uma estimativa: atualize quando olhar o app do banco.`
-              : 'Informe o valor de quitação que o banco mostra hoje. O Tena compara com a soma das parcelas que faltam.'}
+              : 'Informe o valor de quitação que o banco mostra hoje. O Trifena compara com a soma das parcelas que faltam.'}
           </Info>
         </p>
       )}
@@ -328,7 +328,7 @@ export function FinanciamentosScreen() {
       {!lista.length ? (
         <div className="card">
           <Vazio icone={<Landmark size={30} />} titulo="Nenhum financiamento cadastrado"
-            texto="Informe a parcela, o número de parcelas e quantas já pagou. Se souber quanto falta pagar hoje (o valor de quitação do banco), o Tena mostra quanto você economiza quitando ou adiantando parcelas."
+            texto="Informe a parcela, o número de parcelas e quantas já pagou. Se souber quanto falta pagar hoje (o valor de quitação do banco), o Trifena mostra quanto você economiza quitando ou adiantando parcelas."
             acao={<button className="btn primary" onClick={() => setDialogo({})}><Plus size={16} />Cadastrar financiamento</button>} />
         </div>
       ) : (
@@ -336,7 +336,7 @@ export function FinanciamentosScreen() {
           <div className="grid grid-4">
             <div className="kpi card destaque"><span className="label">Sai por mês agora</span><span className="value num">{fmtBRL(porMes)}</span></div>
             <div className="kpi card"><span className="label">Falta pagar</span><span className="value num">{fmtBRL(restante)}</span></div>
-            <div className="kpi card"><span className="label">Para quitar tudo hoje <Info>Pelo valor de quitação que você informou em cada financiamento. Sem ele, o Tena estima.</Info></span><span className="value num">{fmtBRL(devido)}</span></div>
+            <div className="kpi card"><span className="label">Para quitar tudo hoje <Info>Pelo valor de quitação que você informou em cada financiamento. Sem ele, o Trifena estima.</Info></span><span className="value num">{fmtBRL(devido)}</span></div>
             <div className="kpi card"><span className="label">Livre das parcelas em</span><span className="value">{livreEm ? monthShort(livreEm) : '—'}</span></div>
           </div>
           <div className="fin-grid">

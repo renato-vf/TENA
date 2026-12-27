@@ -422,7 +422,7 @@ export function CartoesScreen() {
           <Vazio
             icone={<CreditCard size={30} />}
             titulo="Nenhum cartão ainda"
-            texto="Cadastre o cartão com o dia em que a fatura fecha e o dia em que vence. Depois é só lançar as compras: o Tena divide as parcelas, monta cada fatura e coloca o valor no mês do vencimento."
+            texto="Cadastre o cartão com o dia em que a fatura fecha e o dia em que vence. Depois é só lançar as compras: o Trifena divide as parcelas, monta cada fatura e coloca o valor no mês do vencimento."
             acao={<button className="btn primary" onClick={() => setNovoCartao(true)}><Plus size={16} />Cadastrar meu primeiro cartão</button>}
           />
         </div>

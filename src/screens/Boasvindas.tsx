@@ -11,7 +11,7 @@ import { MODELOS, type TemplateId } from '../db/schema';
 import { EscolhaDaLetra, Field, Modal, MoneyInput, Seg, Switch } from '../ui/kit';
 import { ehToque } from '../ui/teclado';
 import { experimentarFonte } from '../ui/aparencia';
-import { IconeTena, IconeTenaAnimado, PalavraTena } from '../ui/marca';
+import { IconeTrifena, IconeTrifenaAnimado, PalavraTrifena } from '../ui/marca';
 import { alertar } from '../ui/servicos';
 import { addMonths, currentYm, fmtDate, fmtTime, monthLabel, todayISO } from '../lib/format';
 
@@ -148,10 +148,10 @@ function NovoArquivo({ onClose }: { onClose: () => void }) {
             <ShieldCheck size={16} />
             <span>
               {MODO_APARELHO ? (
-                <>A planilha fica guardada {NESTE}, dentro do Tena, e é salva sozinha a cada mudança. Nada vai para a internet. Para ter uma cópia fora daqui, use <b>Menu › Enviar cópia</b>.</>
+                <>A planilha fica guardada {NESTE}, dentro do Trifena, e é salva sozinha a cada mudança. Nada vai para a internet. Para ter uma cópia fora daqui, use <b>Menu › Enviar cópia</b>.</>
               ) : (
                 <>A planilha fica num arquivo <b>{nome.trim() || 'Minhas finanças'}.tena</b> que você salva onde quiser: no computador, no pendrive ou numa pasta
-                do Google Drive. O Tena não envia nada para a internet.</>
+                do Google Drive. O Trifena não envia nada para a internet.</>
               )}
             </span>
           </div>
@@ -206,7 +206,7 @@ export function Boasvindas() {
 
   if (abrindo) {
     return (
-      <div className="abertura" aria-busy="true"><IconeTena size={84} /></div>
+      <div className="abertura" aria-busy="true"><IconeTrifena size={84} /></div>
     );
   }
 
@@ -223,8 +223,8 @@ export function Boasvindas() {
     <div className="welcome">
       <div className="welcome-card">
         <div className="welcome-hero">
-          <IconeTenaAnimado size={84} />
-          <h1 className="welcome-nome"><PalavraTena altura={58} /></h1>
+          <IconeTrifenaAnimado size={84} />
+          <h1 className="welcome-nome"><PalavraTrifena altura={62} /></h1>
           <p className="welcome-frase">Suas finanças, organizadas do seu jeito.</p>
           <p className="welcome-sub">Privado por natureza. Simples por escolha.</p>
         </div>
@@ -246,7 +246,7 @@ export function Boasvindas() {
           <div className="alerta info instalar">
             <Smartphone size={18} />
             <div className="grow">
-              <b>Instale o Tena antes de começar</b>
+              <b>Instale o Trifena antes de começar</b>
               <br />
               <span className="small">
                 Toque em <Share size={14} aria-label="Compartilhar" style={{ verticalAlign: '-2px' }} /> <b>Compartilhar</b> (se não aparecer, toque antes em •••) e depois em <b>Adicionar à Tela de Início</b>. Ele passa a abrir como um app,
@@ -258,7 +258,7 @@ export function Boasvindas() {
 
         {guardada && (
           <div className="card guardada">
-            <IconeTena size={44} />
+            <IconeTrifena size={44} />
             <div className="grow">
               <b className="ellipsis">{guardada.nome.replace(/\.(tena|compasso)$/i, '')}</b>
               <span className="small muted">Guardada {NESTE} · última mudança {quandoFoi(guardada.quando)}</span>
@@ -328,7 +328,7 @@ export function Boasvindas() {
               WhatsApp ou o app Arquivos.
             </p>
             <p style={{ marginTop: '0.5rem' }} className="warn-text">
-              Apagar o ícone do Tena apaga a planilha junto. Envie uma cópia de vez em quando: o Tena lembra você.
+              Apagar o ícone do Trifena apaga a planilha junto. Envie uma cópia de vez em quando: o Trifena lembra você.
             </p>
           </div>
         ) : (
@@ -340,8 +340,8 @@ export function Boasvindas() {
           {!suportaArquivoDireto && (
             <p style={{ marginTop: '0.5rem' }} className="warn-text">
               {ehToque()
-                ? 'No celular, o Tena abre a planilha para você consultar, mas não consegue gravar no mesmo arquivo: salvar baixa uma cópia nova. Para editar no dia a dia, use o Chrome ou o Edge no computador.'
-                : 'Dica: neste navegador, salvar baixa uma cópia nova do arquivo. No Google Chrome ou no Microsoft Edge, o Tena salva direto no mesmo arquivo, inclusive automaticamente.'}
+                ? 'No celular, o Trifena abre a planilha para você consultar, mas não consegue gravar no mesmo arquivo: salvar baixa uma cópia nova. Para editar no dia a dia, use o Chrome ou o Edge no computador.'
+                : 'Dica: neste navegador, salvar baixa uma cópia nova do arquivo. No Google Chrome ou no Microsoft Edge, o Trifena salva direto no mesmo arquivo, inclusive automaticamente.'}
             </p>
           )}
         </div>

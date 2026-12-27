@@ -1,4 +1,4 @@
-// O Tena instalado na tela de início do iPhone (ou de outro celular).
+// O Trifena instalado na tela de início do iPhone (ou de outro celular).
 // Ali o navegador não deixa gravar num arquivo escolhido, então a planilha fica guardada
 // dentro do próprio app, neste aparelho, e é salva sozinha a cada mudança. Para levar ao
 // computador ou guardar uma cópia, "Enviar cópia" usa o menu de compartilhar do sistema
@@ -7,7 +7,7 @@ import { idbGet, idbSet } from './idb';
 
 /**
  * Liga quando a página veio do pacote para instalar (a marca "tena-app" no <head>) e o navegador
- * não grava em arquivos escolhidos. No computador, com Chrome ou Edge, o Tena segue com arquivos.
+ * não grava em arquivos escolhidos. No computador, com Chrome ou Edge, o Trifena segue com arquivos.
  */
 export const MODO_APARELHO =
   typeof document !== 'undefined' &&

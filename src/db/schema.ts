@@ -224,7 +224,7 @@ function addColuna(db: Database, tabela: string, coluna: string, def: string) {
 }
 
 export const META_PADRAO: Record<string, string> = {
-  app: 'Tena',
+  app: 'Trifena',
   nome: 'Minhas finanças',
   dono: '',
   tema: 'sistema',
@@ -253,7 +253,7 @@ export function migrate(db: Database): void {
   const res = db.exec("SELECT valor FROM meta WHERE chave='schema_version'");
   const atual = res.length ? Number(res[0].values[0][0]) : 0;
   if (atual > SCHEMA_VERSION) {
-    throw new Error('Este arquivo foi criado por uma versão mais nova do Tena. Atualize o app para abri-lo.');
+    throw new Error('Este arquivo foi criado por uma versão mais nova do Trifena. Atualize o app para abri-lo.');
   }
   if (atual < SCHEMA_VERSION) {
     // As colunas e tabelas novas já foram criadas acima, sem perder nada.

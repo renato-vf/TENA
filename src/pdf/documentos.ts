@@ -318,7 +318,7 @@ export function pdfRelatorio(ano: number, periodo: Periodo, o: { comExtrato?: bo
     }
   }
   f.espaco(14);
-  f.paragrafo('Recomendações feitas pelo Tena a partir dos seus lançamentos. Não substituem a orientação de um profissional.', { tam: 8.5, cor: C.fraco });
+  f.paragrafo('Recomendações feitas pelo Trifena a partir dos seus lançamentos. Não substituem a orientação de um profissional.', { tam: 8.5, cor: C.fraco });
 
   if (o.comExtrato) {
     f.nova();

@@ -15,7 +15,7 @@ import { APARELHO, escreverNoAparelho, guardarAnterior, lerAnterior, lerDoAparel
 export const EXTENSAO = '.tena';
 /** Arquivos da versão anterior (Compasso) continuam abrindo. */
 export const EXTENSAO_ANTIGA = '.compasso';
-const TIPOS: FilePickerAcceptType[] = [{ description: 'Planilha do Tena', accept: { 'application/octet-stream': [EXTENSAO, EXTENSAO_ANTIGA] } }];
+const TIPOS: FilePickerAcceptType[] = [{ description: 'Planilha do Trifena', accept: { 'application/octet-stream': [EXTENSAO, EXTENSAO_ANTIGA] } }];
 
 export const suportaArquivoDireto = typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function';
 
@@ -284,7 +284,7 @@ async function importarNoAparelho(): Promise<boolean> {
   const file = await escolherPorInput(false);
   if (!file) return false;
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (!isEncrypted(bytes) && !isSqlite(bytes)) throw new Error('Este arquivo não é uma planilha do Tena.');
+  if (!isEncrypted(bytes) && !isSqlite(bytes)) throw new Error('Este arquivo não é uma planilha do Trifena.');
   if (!(await podeSubstituir(`A planilha importada (${file.name})`))) return false;
   if (!(await carregar(bytes, file.name, null))) return false;
   const ok = await guardarNoAparelho();
@@ -513,7 +513,7 @@ export async function carregar(bytes: Uint8Array, nome: string, handle: FileSyst
       }
     }
   } else if (!isSqlite(bytes)) {
-    throw new Error('Este arquivo não é uma planilha do Tena.');
+    throw new Error('Este arquivo não é uma planilha do Trifena.');
   }
   await store.openBytes(dados, { fileName: MODO_APARELHO ? semData(nome) : nome, handle, isExample: false });
   store.crypto = cripto;
@@ -575,7 +575,7 @@ export function fechar() {
 // ---------- mudanças feitas em outro lugar ----------
 // Com a planilha numa pasta do Google Drive (ou OneDrive, Dropbox), o mesmo arquivo pode ser alterado
 // no outro computador enquanto está aberto aqui. Antes de gravar, quando a janela volta a ficar em uso
-// e de tempos em tempos, o Tena confere se o arquivo no disco ainda é o que ele leu ou gravou por último.
+// e de tempos em tempos, o Trifena confere se o arquivo no disco ainda é o que ele leu ou gravou por último.
 // Se mudou e aqui não há nada por gravar, recarrega sozinho; se os dois lados mudaram, pergunta.
 const MSG_MUDOU = 'Não salvo: a planilha mudou em outro lugar.';
 interface Disco {
@@ -673,7 +673,7 @@ async function recarregarDoDisco(handle: FileSystemFileHandle, m: Mudanca): Prom
     ganchosAbrir.forEach((f) => f(m.bytes));
     return true;
   } catch {
-    toast('Não consegui abrir a versão nova agora. O Tena tenta de novo em instantes.', 'erro');
+    toast('Não consegui abrir a versão nova agora. O Trifena tenta de novo em instantes.', 'erro');
     return false;
   }
 }
@@ -711,7 +711,7 @@ async function resolverMudanca(handle: FileSystemFileHandle, m: Mudanca) {
     }
     const escolha = await escolher<'duas' | 'nova' | 'daqui'>({
       titulo: 'A planilha mudou em outro lugar',
-      mensagem: `O arquivo foi alterado ${quandoFoi(m.quando)}, provavelmente no outro computador (pelo Google Drive) ou em outra janela do Tena. Aqui também há mudanças que ainda não foram gravadas.`,
+      mensagem: `O arquivo foi alterado ${quandoFoi(m.quando)}, provavelmente no outro computador (pelo Google Drive) ou em outra janela do Trifena. Aqui também há mudanças que ainda não foram gravadas.`,
       opcoes: [
         { valor: 'duas', rotulo: 'Guardar as duas', descricao: 'Grava as mudanças daqui numa cópia e abre a versão nova.' },
         { valor: 'nova', rotulo: 'Ficar com a versão nova', descricao: 'Abre a planilha como ela ficou no outro lugar. As mudanças daqui são descartadas.' },

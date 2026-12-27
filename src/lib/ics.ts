@@ -28,7 +28,7 @@ export function gerarIcs(meses: number, nomePlanilha: string, incluirEntradas: b
     'l.vencimento, l.id',
   );
   const carimbo = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const linhas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tena//Financas//PT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${esc(`Tena — ${nomePlanilha}`)}`];
+  const linhas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Trifena//Financas//PT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${esc(`Trifena — ${nomePlanilha}`)}`];
   for (const l of itens) {
     const d = l.vencimento.replace(/-/g, '');
     const fimD = addDays(l.vencimento, 1).replace(/-/g, '');
@@ -41,7 +41,7 @@ export function gerarIcs(meses: number, nomePlanilha: string, incluirEntradas: b
       `DTSTART;VALUE=DATE:${d}`,
       `DTEND;VALUE=DATE:${fimD}`,
       dobra(`SUMMARY:${esc(titulo)}`),
-      dobra(`DESCRIPTION:${esc(`${l.secao_nome}${l.categoria_nome ? ` · ${l.categoria_nome}` : ''}. Gerado pelo Tena (${nomePlanilha}).`)}`),
+      dobra(`DESCRIPTION:${esc(`${l.secao_nome}${l.categoria_nome ? ` · ${l.categoria_nome}` : ''}. Gerado pelo Trifena (${nomePlanilha}).`)}`),
       'TRANSP:TRANSPARENT',
     );
     if (!entrada) {

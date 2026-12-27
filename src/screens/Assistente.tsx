@@ -234,7 +234,7 @@ export function AssistenteScreen() {
               <button key={e} className="chip-btn" onClick={() => enviar(e)}>{e}</button>
             ))}
           </div>
-          <p className="ia-nota">Tudo acontece aqui no Tena, sem internet. Nada da sua planilha sai do aparelho.</p>
+          <p className="ia-nota">Tudo acontece aqui no Trifena, sem internet. Nada da sua planilha sai do aparelho.</p>
         </div>
       ) : (
         <ol className="ia-conversa" role="log" aria-live="polite" aria-label="Conversa com o Tena">

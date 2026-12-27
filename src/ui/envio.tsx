@@ -4,7 +4,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Download, Lock, Share } from 'lucide-react';
 import { Modal } from './kit';
-import { IconeTena } from './marca';
+import { IconeTrifena } from './marca';
 import { envioPedido, fecharEnvio, ouvirEnvio, toast } from './servicos';
 import { baixar, copiaParaEnviar } from '../db/file';
 import { isEncrypted } from '../db/crypto';
@@ -109,11 +109,11 @@ function EnviarCopia({ onClose }: { onClose: () => void }) {
         <div className="envio">
           <p>
             {compartilha || !p
-              ? <>No menu de compartilhar, escolha para onde ela vai: Google Drive, WhatsApp ou Salvar em Arquivos. No computador, é só abrir o arquivo com o Tena.</>
+              ? <>No menu de compartilhar, escolha para onde ela vai: Google Drive, WhatsApp ou Salvar em Arquivos. No computador, é só abrir o arquivo com o Trifena.</>
               : <>Este navegador não abre o menu de compartilhar. O arquivo vai para a pasta Downloads.</>}
           </p>
           <div className="envio-arquivo">
-            <IconeTena size={40} />
+            <IconeTrifena size={40} />
             <div className="grow">
               <b className="ellipsis">{p ? p.arquivo.name : 'Preparando a cópia…'}</b>
               <span className="small muted">

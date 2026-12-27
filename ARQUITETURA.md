@@ -1,15 +1,21 @@
-# Como o Tena funciona por dentro
+# Como o Trifena funciona por dentro
 
 ## Um app num arquivo só
 
-O Tena é um app React + TypeScript montado pelo Vite com o `vite-plugin-singlefile`: JavaScript, CSS, as
+O Trifena é um app React + TypeScript montado pelo Vite com o `vite-plugin-singlefile`: JavaScript, CSS, as
 fontes (Bricolage Grotesque e Instrument Sans) e o SQLite compilado para WebAssembly (`sql.js`) vão todos
 para dentro de um único `index.html`. Por isso ele abre direto do disco ou do pendrive, sem servidor.
 
-Cada planilha é um banco SQLite. No computador, ela vive num arquivo `.tena` que o Tena lê e grava pela
+Cada planilha é um banco SQLite. No computador, ela vive num arquivo `.tena` que o Trifena lê e grava pela
 File System Access API do Chrome e do Edge (nos outros navegadores, salvar baixa uma cópia). No iPhone, ela
 fica guardada dentro do app (veja [No iPhone](#no-iphone)). Valores de dinheiro são guardados em
 **centavos** (inteiros), para as somas serem exatas.
+
+## O nome
+
+O app já se chamou Compasso (1.x) e Tena (até a 5.4). Por dentro, `tena` continua onde mudar quebraria algo de quem já
+usa: a extensão dos arquivos, o banco do navegador (IndexedDB), as preferências (localStorage) e a marca `tena-app` do
+site do iPhone. "Tena AI" é o nome do assistente.
 
 ## Onde está cada coisa
 
@@ -82,7 +88,7 @@ meses encerrados, então mudar uma conta fixa hoje não mexe no passado.
 
 `SCHEMA_VERSION` fica na tabela `meta`. Ao abrir, `migrate()` atualiza arquivos de versões anteriores
 (inclusive os `.compasso`, do nome antigo do app) e recusa os de uma versão mais nova, pedindo para atualizar
-o Tena. O formato é o 3 desde a versão 2.2.
+o Trifena. O formato é o 3 desde a versão 2.2.
 
 ## Tena AI
 
@@ -99,7 +105,7 @@ só existe nesse tamanho está em `celular.css`; do tablet para cima, nada disso
 
 **Voltar.** `voltar.ts` guarda uma pilha só com tudo de onde dá para sair: telas visitadas, telas dentro de telas
 (um relatório, uma parte das Configurações), janelas e passos de uma janela. O gesto da borda, o botão "‹" e a seta
-das janelas tiram sempre o que está por cima. O Tena não usa o histórico do navegador: sem entradas nele, o gesto do
+das janelas tiram sempre o que está por cima. O Trifena não usa o histórico do navegador: sem entradas nele, o gesto do
 próprio iPhone não começa, e os dois nunca disputam o mesmo dedo.
 
 Ao sair de uma tela, a pilha guarda uma foto dela (uma cópia do que estava à vista), a altura da página e o que ela
@@ -136,6 +142,6 @@ iPhone), liga o **modo aparelho** (`src/db/aparelho.ts`):
 - O Excel, o CSV e os PDFs também saem pelo menu de compartilhar.
 
 O service worker (`iphone/sw.js`) guarda o app para abrir sem internet. A versão dele leva um resumo do
-`index.html`, então cada build novo vira uma versão nova: o iPhone baixa em segundo plano e o Tena avisa.
+`index.html`, então cada build novo vira uma versão nova: o iPhone baixa em segundo plano e o Trifena avisa.
 
-No Chrome do computador, o mesmo site continua no modo arquivo, igual ao `Tena.html`.
+No Chrome do computador, o mesmo site continua no modo arquivo, igual ao `Trifena.html`.

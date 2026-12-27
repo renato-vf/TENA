@@ -39,7 +39,7 @@ export function PossoComprarDialog(props: { cartaoId?: number; onClose: () => vo
   return (
     <Modal titulo="Posso comprar?" onClose={props.onClose} semRascunho largo rodape={<><span className="spacer" /><button className="btn" onClick={props.onClose}>Fechar</button><button className="btn primary" onClick={testar}>Testar compra</button></>}>
       <p className="small muted" style={{ marginTop: 0 }}>
-        O Tena coloca a compra na sua previsão dos próximos 12 meses e mostra o efeito, sem gravar nada.
+        O Trifena coloca a compra na sua previsão dos próximos 12 meses e mostra o efeito, sem gravar nada.
       </p>
       <div className="form-grid">
         <Field label="Preço" htmlFor="pc-valor">

@@ -1,5 +1,5 @@
 // "PDF" nas telas: no computador, abre a janela de impressão do navegador (que salva em PDF). No celular
-// e no tablet, o próprio Tena monta o arquivo e abre o menu de compartilhar, de onde dá para enviar,
+// e no tablet, o próprio Trifena monta o arquivo e abre o menu de compartilhar, de onde dá para enviar,
 // guardar em Arquivos ou imprimir (no app da tela de início do iPhone, a impressão da página não é garantida).
 import { ehToque } from './teclado';
 import { toast } from './servicos';

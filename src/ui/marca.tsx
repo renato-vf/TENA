@@ -1,5 +1,6 @@
-// Identidade do Tena: o "T" feito de duas folhas (verde em cima, a haste embaixo)
-// e o nome em letras geométricas. Tudo desenhado em SVG, sem imagens nem fontes externas.
+// Identidade do Trifena: o "T" feito de duas folhas (verde em cima, a haste embaixo)
+// e o nome em letras geométricas, com uma folha brotando do "i". Tudo desenhado em SVG, sem imagens nem
+// fontes externas.
 import { useId } from 'react';
 
 export const MARCA = {
@@ -13,11 +14,13 @@ export const MARCA = {
 
 export const FOLHA = 'M13.6 26C15.5 19 20.2 14.2 27 14.2H50.9C49 21.2 44.4 26 37.5 26Z';
 export const HASTE = 'M37.3 28.3V40.4C37.3 46.6 32 50.6 25.3 50.6V37.6C25.3 31.6 30.4 28.3 37.3 28.3Z';
-const PALAVRA_VB = '-6 -710 2480 725';
-export const PALAVRA = 'M241 0V-603H4V-700H589V-603H352V0ZM901 6Q814 6 749 -29Q683 -64 647 -125Q611 -187 611 -266Q611 -345 646 -406Q681 -468 742 -503Q804 -538 882 -538Q959 -538 1019 -503Q1079 -469 1113 -407Q1147 -345 1147 -262Q1147 -255 1146 -246Q1146 -237 1145 -229H696V-306H1088L1045 -281Q1046 -329 1025 -367Q1004 -404 967 -425Q930 -446 882 -446Q833 -446 796 -425Q758 -404 738 -366Q717 -328 717 -278V-260Q717 -209 740 -170Q763 -132 806 -110Q848 -88 903 -88Q950 -88 987 -103Q1025 -118 1053 -150L1112 -80Q1076 -38 1022 -16Q968 6 901 6ZM1313 0V-532H1415V-389L1398 -432Q1425 -483 1478 -510Q1532 -538 1602 -538Q1667 -538 1717 -513Q1767 -488 1796 -436Q1825 -385 1825 -305V0H1717V-292Q1717 -367 1681 -404Q1646 -442 1580 -442Q1532 -442 1496 -422Q1460 -403 1440 -366Q1420 -329 1420 -272V0ZM2362 0V-110L2357 -132V-322Q2357 -380 2322 -412Q2288 -445 2218 -445Q2172 -445 2128 -430Q2084 -415 2053 -390L2008 -470Q2050 -503 2109 -520Q2167 -538 2231 -538Q2342 -538 2403 -483Q2465 -429 2465 -317V0ZM2192 6Q2132 6 2087 -14Q2042 -34 2018 -70Q1993 -106 1993 -152Q1993 -196 2014 -231Q2035 -266 2083 -288Q2131 -309 2211 -309H2373V-232H2215Q2147 -232 2123 -210Q2100 -187 2100 -156Q2100 -119 2129 -98Q2159 -76 2211 -76Q2261 -76 2300 -99Q2340 -121 2357 -165L2377 -90Q2358 -45 2310 -19Q2263 6 2192 6Z';
+const PALAVRA_VB = '-6 -796 3622 811';
+export const PALAVRA = 'M241 0V-603H4V-700H589V-603H352V0ZM654 0V-532H756V-388L746 -429Q769 -482 820 -510Q872 -538 948 -538V-433Q941 -434 935 -434Q929 -435 923 -435Q849 -435 805 -391Q761 -347 761 -261V0ZM1094 0V-532H1201V0ZM1424 0V-571Q1424 -652 1471 -700Q1518 -748 1606 -748Q1638 -748 1666 -741Q1695 -734 1715 -719L1683 -637Q1669 -648 1651 -654Q1632 -660 1612 -660Q1571 -660 1549 -637Q1528 -614 1528 -570V-503L1531 -454V0ZM1334 -443V-532H1680V-443ZM2035 6Q1948 6 1883 -29Q1817 -64 1781 -125Q1745 -187 1745 -266Q1745 -345 1780 -406Q1815 -468 1876 -503Q1938 -538 2016 -538Q2093 -538 2153 -503Q2213 -469 2247 -407Q2281 -345 2281 -262Q2281 -255 2280 -246Q2280 -237 2279 -229H1830V-306H2222L2179 -281Q2180 -329 2159 -367Q2138 -404 2101 -425Q2064 -446 2016 -446Q1967 -446 1930 -425Q1892 -404 1872 -366Q1851 -328 1851 -278V-260Q1851 -209 1874 -170Q1897 -132 1940 -110Q1982 -88 2037 -88Q2084 -88 2121 -103Q2159 -118 2187 -150L2246 -80Q2210 -38 2156 -16Q2102 6 2035 6ZM2447 0V-532H2549V-389L2532 -432Q2559 -483 2612 -510Q2666 -538 2736 -538Q2801 -538 2851 -513Q2901 -488 2930 -436Q2959 -385 2959 -305V0H2851V-292Q2851 -367 2815 -404Q2780 -442 2714 -442Q2666 -442 2630 -422Q2594 -403 2574 -366Q2554 -329 2554 -272V0ZM3496 0V-110L3491 -132V-322Q3491 -380 3456 -412Q3422 -445 3352 -445Q3306 -445 3262 -430Q3218 -415 3187 -390L3142 -470Q3184 -503 3243 -520Q3301 -538 3365 -538Q3476 -538 3537 -483Q3599 -429 3599 -317V0ZM3326 6Q3266 6 3221 -14Q3176 -34 3152 -70Q3127 -106 3127 -152Q3127 -196 3148 -231Q3169 -266 3217 -288Q3265 -309 3345 -309H3507V-232H3349Q3281 -232 3257 -210Q3234 -187 3234 -156Q3234 -119 3263 -98Q3293 -76 3345 -76Q3395 -76 3434 -99Q3474 -121 3491 -165L3511 -90Q3492 -45 3444 -19Q3397 6 3326 6Z';
+/** O pingo do "i": uma folha, como as do ícone. */
+export const FOLHINHA = 'M1068 -612C1068 -719 1133 -784 1240 -784C1240 -677 1174 -612 1068 -612Z';
 
 /** Ícone do app: o T de folhas num quadrado arredondado petróleo. */
-export function IconeTena({ size = 32, className }: { size?: number; className?: string }) {
+export function IconeTrifena({ size = 32, className }: { size?: number; className?: string }) {
   const id = useId().replace(/:/g, '');
   return (
     <svg className={className} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
@@ -55,28 +58,29 @@ export function MarcaT({ size = 32 }: { size?: number }) {
   );
 }
 
-/** O nome "Tena" desenhado (não depende das fontes do computador). */
-export function PalavraTena({ altura = 20, className }: { altura?: number; className?: string }) {
+/** O nome "Trifena" desenhado (não depende das fontes do computador). */
+export function PalavraTrifena({ altura = 20, className }: { altura?: number; className?: string }) {
   const [, , w, h] = PALAVRA_VB.split(' ').map(Number);
   return (
-    <svg className={className} height={altura} width={(altura * w) / h} viewBox={PALAVRA_VB} role="img" aria-label="Tena">
+    <svg className={className} height={altura} width={(altura * w) / h} viewBox={PALAVRA_VB} role="img" aria-label="Trifena">
       <path d={PALAVRA} fill="var(--marca-tinta)" stroke="var(--marca-tinta)" strokeWidth="16" strokeLinejoin="round" />
+      <path d={FOLHINHA} fill="var(--marca-folha)" />
     </svg>
   );
 }
 
 /** Assinatura completa: T de folhas + nome. */
-export function AssinaturaTena({ altura = 40 }: { altura?: number }) {
+export function AssinaturaTrifena({ altura = 40 }: { altura?: number }) {
   return (
     <span className="assinatura" style={{ gap: altura * 0.18 }}>
       <MarcaT size={altura * 1.12} />
-      <PalavraTena altura={altura * 0.72} />
+      <PalavraTrifena altura={altura * 0.8} />
     </span>
   );
 }
 
 /** Ícone que "nasce" na tela de boas-vindas: o fundo aparece, a folha entra e a haste cresce. */
-export function IconeTenaAnimado({ size = 88 }: { size?: number }) {
+export function IconeTrifenaAnimado({ size = 88 }: { size?: number }) {
   const id = useId().replace(/:/g, '');
   return (
     <svg className="marca-viva" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">

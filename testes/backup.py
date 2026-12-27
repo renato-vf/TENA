@@ -12,7 +12,7 @@ FAKE = r"""
     async close() { const n = parts.reduce((s, p) => s + p.length, 0); const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } salvar(out); } }; };
   const arq = (name) => ({ kind: 'file', name, async getFile() { return new File([window.__fs[name] || new Uint8Array()], name); },
     async createWritable() { return escritor((b) => { window.__fs[name] = b; }); }, async queryPermission() { return 'granted'; }, async requestPermission() { return 'granted'; } });
-  const dir = { kind: 'directory', name: 'Backups do Tena',
+  const dir = { kind: 'directory', name: 'Backups do Trifena',
     async getFileHandle(n) { return { kind: 'file', name: n, async createWritable() { return escritor((b) => window.__dir.set(n, b)); } }; },
     async removeEntry(n) { window.__dir.delete(n); },
     async *entries() { for (const k of [...window.__dir.keys()]) yield [k, { kind: 'file', name: k }]; },
@@ -69,7 +69,7 @@ with sync_playwright() as p:
     pg.locator('.sidebar .nav-item', has_text='Configurações').first.click(); pg.wait_for_timeout(300)
     pg.get_by_role('tab', name='Senha e arquivo').click(); pg.wait_for_timeout(500)
     pg.screenshot(path=f'{SAIDA}/backup_config.png', full_page=True)
-    check('painel de cópias mostra pasta e versões', pg.locator('text=Backups do Tena').count() >= 1 and pg.get_by_role('button', name='Restaurar').count() >= 2)
+    check('painel de cópias mostra pasta e versões', pg.locator('text=Backups do Trifena').count() >= 1 and pg.get_by_role('button', name='Restaurar').count() >= 2)
     print('\n'.join(logs) or 'sem erros no console')
     print('RESULTADO:', 'TUDO OK' if not falhas else f'{len(falhas)} FALHA(S): ' + ', '.join(falhas))
     b.close()

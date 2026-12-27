@@ -1,5 +1,5 @@
 /* =====================================================================
-   Tena — "Folha viva"
+   Trifena — "Folha viva"
    Névoa esverdeada, papel branco, tinta petróleo. A cor forte fica
    guardada para o que importa: o Horizonte do Início e as ações.
    ===================================================================== */
@@ -22,6 +22,7 @@
   --accent-text: #ffffff;
   --marca-tinta: #003d50;
   --marca-verde: #1cc671;
+  --marca-folha: #1cc671;
   --broto: #2fd07f;
   --broto-text: #03261c;
   --switch-on: #1fbf6f;
@@ -578,11 +579,11 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); fon
   .cc-grid { grid-template-columns: minmax(0, 1fr) !important; }
 }
 
-/* ---------- identidade Tena ---------- */
-:root[data-theme='dark'] { --marca-tinta: #e9f5f3; }
+/* ---------- identidade Trifena ---------- */
+:root[data-theme='dark'] { --marca-tinta: #e9f5f3; --marca-folha: #4fe07a; }
 .assinatura { display: inline-flex; align-items: center; }
 .assinatura svg { display: block; }
-.brand-name svg { display: block; margin-top: 1px; }
+.brand-name svg { display: block; margin-bottom: 2px; }
 
 /* ---------- tutorial ---------- */
 .tut-trilha { display: flex; gap: 0.25rem; margin: -0.25rem 0 1rem; overflow-x: auto; padding-bottom: 0.25rem; }
@@ -663,7 +664,7 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); fon
 /* relatório: folhas na tela, páginas A4 na impressão */
 .relatorio .page-head { position: sticky; top: 0; z-index: 3; background: var(--bg); padding: 0.5rem 0; }
 .rel-folhas { display: flex; flex-direction: column; gap: 1.25rem; align-items: center; }
-.rel-pagina { width: min(820px, 100%); background: #fff; color: #17202b; border-radius: 10px; box-shadow: var(--shadow); padding: 2rem 2.5rem 3rem; position: relative; --text: #17202b; --muted: #5b6676; --border: #e1e6ed; --surface: #fff; --surface-2: #f1f4f8; --surface-3: #e9edf3; --marca-tinta: #003d50; }
+.rel-pagina { width: min(820px, 100%); background: #fff; color: #17202b; border-radius: 10px; box-shadow: var(--shadow); padding: 2rem 2.5rem 3rem; position: relative; --text: #17202b; --muted: #5b6676; --border: #e1e6ed; --surface: #fff; --surface-2: #f1f4f8; --surface-3: #e9edf3; --marca-tinta: #003d50; --marca-folha: #1cc671; }
 .rel-pagina h3 { font-size: 1rem; margin: 1.25rem 0 0.5rem; color: #003d50; }
 .rel-h2 { font-size: 1.35rem; margin: 0 0 1rem; color: #003d50; padding-bottom: 0.5rem; border-bottom: 3px solid #1cc671; display: inline-block; }
 .rel-capa { display: flex; flex-direction: column; gap: 1.5rem; margin-bottom: 1.5rem; }
@@ -825,7 +826,7 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); fon
 .welcome-card { width: min(1000px, 100%); display: flex; flex-direction: column; gap: 1.75rem; position: relative; z-index: 1; }
 .welcome-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.25rem; margin-bottom: 1.25rem; }
 .marca-viva { filter: drop-shadow(0 18px 30px rgba(2, 57, 70, 0.35)); margin-bottom: 1.5rem; }
-.welcome-nome { line-height: 0; margin-bottom: 1.25rem; animation: tela-entra 0.9s 0.55s var(--ease-out) backwards; }
+.welcome-nome { position: relative; z-index: 1; /* a sombra do ícone passa por trás do nome */ line-height: 0; margin-bottom: 1.25rem; animation: tela-entra 0.9s 0.55s var(--ease-out) backwards; }
 .welcome-frase { font-family: var(--font-display); font-size: clamp(2rem, 4.4vw, 3.4rem); font-weight: 700; letter-spacing: -0.045em; line-height: 1.02; animation: tela-entra 0.9s 0.7s var(--ease-out) backwards; }
 .welcome-sub { color: var(--muted); font-size: 1.12rem; margin-top: 0.75rem; animation: tela-entra 0.9s 0.82s var(--ease-out) backwards; }
 .mv-fundo { transform-box: fill-box; transform-origin: center; animation: mv-fundo 0.8s var(--ease-spring) backwards; }

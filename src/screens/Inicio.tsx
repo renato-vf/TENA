@@ -219,7 +219,7 @@ export function InicioScreen(props: { irMes: (ym?: string) => void; irExtrato: (
               {semDados
                 ? saldo > 0
                   ? 'Por enquanto, é só o saldo das suas contas. Lance as entradas e as contas do mês para ver quanto sobra de verdade.'
-                  : 'Lance suas entradas e contas e o Tena mostra aqui quanto sobra até o fim do mês.'
+                  : 'Lance suas entradas e contas e o Trifena mostra aqui quanto sobra até o fim do mês.'
                 : livre.livre > 0
                   ? `Cerca de ${fmtBRL(livre.porDia)} por dia, sem o saldo ficar negativo.`
                   : livre.livre < 0 && livre.minimo

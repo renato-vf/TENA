@@ -1,5 +1,12 @@
 # Histórico
 
+## 5.5 · dezembro de 2026
+
+- **O app agora se chama Trifena**: nas telas, nos PDFs, no Excel, na agenda, no ícone do iPhone e no atalho do
+  Windows. O pingo do "i" virou uma folha, como as do ícone.
+- O assistente continua **Tena AI**.
+- As planilhas não mudam: continuam arquivos `.tena`, e as de todas as versões anteriores abrem normalmente.
+
 ## 5.4 · dezembro de 2026
 
 O celular refeito, tela por tela. No computador, nada muda de lugar.

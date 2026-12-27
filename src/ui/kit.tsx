@@ -637,7 +637,7 @@ export function Vazio(props: { icone?: ReactNode; titulo: ReactNode; texto?: Rea
   );
 }
 
-export { IconeTena as Logo } from './marca';
+export { IconeTrifena as Logo } from './marca';
 
 // ---------- Ajustes (Configurações) ----------
 

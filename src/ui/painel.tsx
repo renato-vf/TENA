@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { LayoutGrid, Plus, X } from 'lucide-react';
 import { useSaida } from './kit';
-import { IconeTena } from './marca';
+import { IconeTrifena } from './marca';
 import { useVoltar } from './voltar';
 
 export interface TelaDoPainel {
@@ -59,9 +59,9 @@ export function Painel(props: {
   }, [onClose]);
   return (
     <div className="painel-fundo no-print" ref={fundo} onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="painel" role="dialog" aria-modal="true" aria-label="Menu do Tena" tabIndex={-1} ref={caixa}>
+      <div className="painel" role="dialog" aria-modal="true" aria-label="Menu do Trifena" tabIndex={-1} ref={caixa}>
         <div className="painel-topo">
-          <span className="painel-marca" aria-hidden="true"><IconeTena size={36} /></span>
+          <span className="painel-marca" aria-hidden="true"><IconeTrifena size={36} /></span>
           <div className="grow">
             <b className="ellipsis">{props.nome}</b>
             {props.situacao}

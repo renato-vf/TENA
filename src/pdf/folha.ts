@@ -1,9 +1,9 @@
 // Peças para montar um documento em PDF: folhas com margens e rodapé, títulos, quadros de números,
-// tabelas que continuam na página seguinte, barras e gráficos. As cores são as do Tena no papel.
+// tabelas que continuam na página seguinte, barras e gráficos. As cores são as do Trifena no papel.
 import { ALTURA, clarear, juntarValores, LARGURA, Pdf, type EstiloTexto } from './escritor';
 import type { NomeFonte } from './fontes';
 import { escala, fmtCompacto } from '../ui/charts';
-import { FOLHA, HASTE, PALAVRA } from '../ui/marca';
+import { FOLHA, FOLHINHA, HASTE, PALAVRA } from '../ui/marca';
 import { fmtBRL, monthShort } from '../lib/format';
 import type { PontoDia } from '../db/calc';
 
@@ -58,13 +58,14 @@ export class Folha {
     this.y += h;
   }
 
-  /** A marca do Tena no alto da primeira página. */
+  /** A marca do Trifena no alto da primeira página. */
   marca() {
     const s = 27 / 41;
     this.pdf.desenho(FOLHA, { fundo: C.folha, x: ESQ - 13 * s, y: this.y - 13 * s, escala: s });
     this.pdf.desenho(HASTE, { fundo: C.titulo, x: ESQ - 13 * s, y: this.y - 13 * s, escala: s });
     const p = 16 / 725;
     this.pdf.desenho(PALAVRA, { fundo: C.titulo, borda: C.titulo, espessura: 0.35, x: ESQ + 33, y: this.y + 5 + 710 * p, escala: p });
+    this.pdf.desenho(FOLHINHA, { fundo: C.folha, x: ESQ + 33, y: this.y + 5 + 710 * p, escala: p });
     this.y += 27 + 24;
   }
 
@@ -316,7 +317,7 @@ export class Folha {
       this.pdf.irPara(i);
       const y = ALTURA - 26;
       this.pdf.linha(ESQ, y - 13, DIR, y - 13, C.linha, 0.6);
-      this.pdf.texto(`Tena · ${this.pdf.encurtar(planilha, 340, 'normal', 8)}`, ESQ, y, { tam: 8, cor: C.fraco });
+      this.pdf.texto(`Trifena · ${this.pdf.encurtar(planilha, 340, 'normal', 8)}`, ESQ, y, { tam: 8, cor: C.fraco });
       this.pdf.texto(`Página ${i + 1} de ${total}`, DIR, y, { tam: 8, cor: C.fraco, alinhar: 'direita' });
     }
     return this.pdf.bytes({ titulo, autor });

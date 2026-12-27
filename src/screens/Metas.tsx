@@ -184,7 +184,7 @@ export function MetasScreen() {
       {!lista.length ? (
         <div className="card">
           <Vazio icone={<Target size={30} />} titulo="Nenhuma meta ainda"
-            texto="Comece pela reserva de emergência: o Tena calcula quanto custa um mês da sua vida e sugere quanto guardar. Depois, crie metas para viagem, carro, um instrumento novo."
+            texto="Comece pela reserva de emergência: o Trifena calcula quanto custa um mês da sua vida e sugere quanto guardar. Depois, crie metas para viagem, carro, um instrumento novo."
             acao={<div className="row wrap" style={{ justifyContent: 'center' }}>
               <button className="btn primary" onClick={() => setDialogo({ reserva: true })}><LifeBuoy size={16} />Criar reserva de emergência</button>
               <button className="btn" onClick={() => setDialogo({})}><Plus size={16} />Outra meta</button>

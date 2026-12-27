@@ -1,4 +1,4 @@
-"""5.4: os PDFs que o próprio Tena monta no celular (extrato do mês, relatório e extrato do ano).
+"""5.4: os PDFs que o próprio Trifena monta no celular (extrato do mês, relatório e extrato do ano).
 Confere o arquivo (qpdf) e se os valores do app estão no texto (pdftotext), quando esses programas existem."""
 import base64, os, re, shutil, subprocess, sys
 from playwright.sync_api import sync_playwright

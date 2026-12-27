@@ -212,7 +212,7 @@ class Store {
       if (init) init(db);
       else migrate(db);
       const ok = db.exec("SELECT count(*) FROM sqlite_master WHERE name IN ('lancamentos','secoes','contas')");
-      if (!ok.length || Number(ok[0].values[0][0]) < 3) throw new Error('Este arquivo não é uma planilha do Tena.');
+      if (!ok.length || Number(ok[0].values[0][0]) < 3) throw new Error('Este arquivo não é uma planilha do Trifena.');
     } catch (e) {
       db.close();
       throw e;

@@ -1,4 +1,4 @@
-"""Teste de ponta a ponta do Tena no Chrome (com acesso a arquivos simulado)."""
+"""Teste de ponta a ponta do Trifena no Chrome (com acesso a arquivos simulado)."""
 import base64, json, sys, datetime
 from playwright.sync_api import sync_playwright, expect
 from base import APP, CHROME, SAIDA

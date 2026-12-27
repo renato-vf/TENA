@@ -1,4 +1,4 @@
-// Monta a planilha do Excel a partir dos dados do Tena: resumo do ano, uma
+// Monta a planilha do Excel a partir dos dados do Trifena: resumo do ano, uma
 // aba por mês (no mesmo formato da planilha antiga, com fórmulas que conferem),
 // todos os lançamentos, as contas fixas e as contas bancárias.
 import { store } from '../db/store';
@@ -39,7 +39,7 @@ export function montarExcel(ano: number): Uint8Array {
   {
     const linhas: (Celula | null)[][] = [];
     linhas.push([T(`${nomePlanilha} — resumo de ${ano}`, titulo)]);
-    linhas.push([T(`Gerado pelo Tena em ${fmtDate(todayISO())}. Meses passados mostram o realizado; o mês atual e os seguintes, o previsto.`, sub)]);
+    linhas.push([T(`Gerado pelo Trifena em ${fmtDate(todayISO())}. Meses passados mostram o realizado; o mês atual e os seguintes, o previsto.`, sub)]);
     linhas.push([]);
     linhas.push(['Mês', 'Saldo no início', 'Entradas', 'Saídas', 'Resultado', 'Saldo no fim', 'Situação'].map((h) => T(h, cab)));
     const r0 = linhas.length;

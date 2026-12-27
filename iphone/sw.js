@@ -1,5 +1,5 @@
-// Tena: guarda o app no aparelho para ele abrir sem internet.
-// A versão abaixo muda a cada versão nova do Tena; o iPhone percebe a mudança, baixa a versão
+// Trifena: guarda o app no aparelho para ele abrir sem internet.
+// A versão abaixo muda a cada versão nova do Trifena; o iPhone percebe a mudança, baixa a versão
 // nova em segundo plano e ela passa a abrir na próxima vez.
 const VERSAO = '__VERSAO__';
 const CACHE = `tena-${VERSAO}`;
