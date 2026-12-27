@@ -18,6 +18,9 @@ import { antesDoPagamento, avisarPagamento } from '../ui/pagamento';
 import { addMonths, currentYm, dateInMonth, diffDays, fmtBRL, fmtDate, fmtDayMonth, monthLabel, monthShort, todayISO } from '../lib/format';
 import { PossoComprarDialog } from './PossoComprar';
 import { Info } from '../ui/pop';
+import { useDaTela } from '../ui/voltar';
+import { dicaDesfazer, useCelular } from '../ui/celular';
+import { toastDesfazer } from '../ui/desfazer';
 
 const ROTULO_STATUS: Record<StatusFatura, { texto: string; cls: string }> = {
   paga: { texto: 'Paga', cls: 'pago' },
@@ -62,13 +65,13 @@ export function CartaoDialog(props: { cartao?: Cartao; onClose: (id?: number) =>
               onClick={async () => {
                 const ok = await confirmar({
                   titulo: `Excluir o cartão ${c.nome}?`,
-                  mensagem: 'As compras e as faturas em aberto saem da planilha. As faturas já pagas ficam como histórico. Dá para desfazer com Ctrl+Z.',
+                  mensagem: `As compras e as faturas em aberto saem da planilha. As faturas já pagas ficam como histórico. ${dicaDesfazer()}`,
                   confirmar: 'Excluir cartão',
                   perigo: true,
                 });
                 if (!ok) return;
                 excluirCartao(c.id);
-                toast('Cartão excluído.', 'ok', { rotulo: 'Desfazer', fn: () => store.undo() });
+                toastDesfazer('Cartão excluído.');
                 props.onClose();
               }}
             >
@@ -133,6 +136,7 @@ type TipoCompra = 'avista' | 'parcelada' | 'assinatura';
 
 export function CompraDialog(props: { id?: number; cartaoId?: number; inicial?: { descricao?: string; valor?: number | null; categoriaId?: number | null; data?: string }; onClose: () => void }) {
   useStore();
+  const celular = useCelular();
   const existente = props.id ? getCompra(props.id) : undefined;
   const lista = cartoes();
   const categorias = store.all<Categoria>("SELECT * FROM categorias WHERE ativa = 1 AND tipo = 'saida' ORDER BY ordem, nome");
@@ -184,10 +188,10 @@ export function CompraDialog(props: { id?: number; cartaoId?: number; inicial?: 
             <button
               className="btn ghost"
               onClick={async () => {
-                const ok = await confirmar({ titulo: 'Excluir compra?', mensagem: `"${existente.descricao}" sai de todas as faturas. Dá para desfazer com Ctrl+Z.`, confirmar: 'Excluir', perigo: true });
+                const ok = await confirmar({ titulo: 'Excluir compra?', mensagem: `"${existente.descricao}" sai de todas as faturas. ${dicaDesfazer()}`, confirmar: 'Excluir', perigo: true });
                 if (!ok) return;
                 excluirCompra(existente.id);
-                toast('Compra excluída.', 'ok', { rotulo: 'Desfazer', fn: () => store.undo() });
+                toastDesfazer('Compra excluída.');
                 props.onClose();
               }}
             >
@@ -211,7 +215,7 @@ export function CompraDialog(props: { id?: number; cartaoId?: number; inicial?: 
           <Seg<TipoCompra> value={tipo} onChange={setTipo} options={[
             { value: 'avista', label: 'À vista (1x)' },
             { value: 'parcelada', label: 'Parcelada' },
-            { value: 'assinatura', label: 'Todo mês (assinatura)' },
+            { value: 'assinatura', label: celular ? 'Todo mês' : 'Todo mês (assinatura)' },
           ]} />
         </div>
         <Field label={tipo === 'assinatura' ? 'Valor por mês' : 'Valor total da compra'} htmlFor="co-valor"
@@ -307,7 +311,7 @@ function AdicionarCompra({ cartao }: { cartao: Cartao }) {
     const mensal = parc === 'mensal';
     const n = mensal ? 1 : Number(parc);
     criarCompra({ cartao_id: cartao.id, descricao: desc, categoria_id: null, data, valor, parcelas: n, mensal });
-    toast(n > 1 ? `${desc}: ${n}x de ${fmtBRL(Math.floor(valor / n))}.` : `${desc} lançada.`, 'ok', { rotulo: 'Desfazer', fn: () => store.undo() });
+    toastDesfazer(n > 1 ? `${desc}: ${n}x de ${fmtBRL(Math.floor(valor / n))}.` : `${desc} lançada.`);
     setDesc('');
     setValor(null);
     setParc('1');
@@ -333,6 +337,7 @@ function AdicionarCompra({ cartao }: { cartao: Cartao }) {
 // ---------- visual do cartão ----------
 
 function CartaoVisual({ c, ativo, onClick }: { c: Cartao; ativo: boolean; onClick: () => void }) {
+  const celular = useCelular();
   const atual = faturaAtual(c);
   const f = fatura(c.id, atual);
   const usado = limiteUsado(c);
@@ -343,7 +348,7 @@ function CartaoVisual({ c, ativo, onClick }: { c: Cartao; ativo: boolean; onClic
         <CreditCard size={18} />
       </div>
       <div className="cc-valor num">{fmtBRL(f?.total ?? 0)}</div>
-      <div className="cc-sub">fatura de {monthShort(atual)} · fecha dia {c.fechamento} · vence dia {c.vencimento}</div>
+      <div className="cc-sub">{celular ? `${monthShort(atual)} · fecha dia ${c.fechamento}, vence dia ${c.vencimento}` : `fatura de ${monthShort(atual)} · fecha dia ${c.fechamento} · vence dia ${c.vencimento}`}</div>
       {c.limite ? (
         <div className="cc-limite">
           <div className="cc-barra"><span style={{ width: `${Math.min(100, (usado / c.limite) * 100)}%` }} /></div>
@@ -365,13 +370,14 @@ function faturaInicial(c: Cartao): string {
 
 export function CartoesScreen() {
   useStore();
+  const celular = useCelular();
   const lista = cartoes();
-  const [sel, setSel] = useState<number | null>(() => {
+  const [sel, setSel] = useDaTela<number | null>('cartao', () => {
     const pedido = Number(sessionStorage.getItem('tena:cartao') || 0);
     return lista.some((c) => c.id === pedido) ? pedido : lista[0]?.id ?? null;
   });
   const cartao = lista.find((c) => c.id === sel) ?? lista[0];
-  const [ym, setYm] = useState<string>(() => {
+  const [ym, setYm] = useDaTela<string>('fatura', () => {
     const pedido = sessionStorage.getItem('tena:fatura');
     return pedido || (cartao ? faturaInicial(cartao) : '');
   });
@@ -406,7 +412,7 @@ export function CartoesScreen() {
         <span className="spacer" />
         <div className="row wrap" style={{ gap: '0.5rem' }}>
           {lista.length > 0 && <button className="btn" onClick={() => setSimular(true)}><Scale size={16} />Posso comprar?</button>}
-          <button className="btn" onClick={() => setNovoCartao(true)}><Plus size={16} />Novo cartão</button>
+          {!(celular && lista.length > 0) && <button className="btn" onClick={() => setNovoCartao(true)}><Plus size={16} />Novo cartão</button>}
           {lista.length > 0 && <button className="btn primary" onClick={() => setCompra({})}><CreditCard size={16} />Nova compra</button>}
         </div>
       </div>
@@ -425,20 +431,23 @@ export function CartoesScreen() {
       {lista.length > 0 && (
         <div className="cc-lista">
           {lista.map((c) => <CartaoVisual key={c.id} c={c} ativo={c.id === cartao?.id} onClick={() => escolher(c)} />)}
+          {celular && <button className="cc-novo" onClick={() => setNovoCartao(true)}><Plus size={22} />Novo cartão</button>}
         </div>
       )}
 
       {cartao && f && (
         <div className="cc-grid">
-          <section className="card">
+          <section className="card fatura">
             <div className="card-head">
               <button className="icon-btn" onClick={() => setYm(addMonths(ym, -1))} aria-label="Fatura anterior"><ChevronLeft size={18} /></button>
               <div className="grow col" style={{ gap: 0 }}>
-                <h3>Fatura de {monthLabel(ym).toLowerCase()}</h3>
-                <span className="small muted">fecha em {fmtDate(fechamentoDaFatura(cartao, ym))} · vence em {fmtDate(f.vencimento)}</span>
+                <h3>{celular ? monthLabel(ym) : `Fatura de ${monthLabel(ym).toLowerCase()}`}</h3>
+                <span className="small muted">
+                  {celular ? `fecha ${fmtDayMonth(fechamentoDaFatura(cartao, ym))} · vence ${fmtDayMonth(f.vencimento)}` : `fecha em ${fmtDate(fechamentoDaFatura(cartao, ym))} · vence em ${fmtDate(f.vencimento)}`}
+                </span>
               </div>
               <button className="icon-btn" onClick={() => setYm(addMonths(ym, 1))} aria-label="Próxima fatura"><ChevronRight size={18} /></button>
-              <button className="icon-btn" onClick={() => setEditarCartao(cartao)} aria-label="Editar cartão" title="Editar cartão"><Pencil size={16} /></button>
+              {!celular && <button className="icon-btn" onClick={() => setEditarCartao(cartao)} aria-label="Editar cartão" title="Editar cartão"><Pencil size={16} /></button>}
             </div>
             <div className="fatura-total">
               <div className="col" style={{ gap: '0.125rem' }}>
@@ -452,6 +461,7 @@ export function CartoesScreen() {
                 )}
               </div>
               <span className="spacer" />
+              {celular && <button className="btn sm ghost fatura-editar" onClick={() => setEditarCartao(cartao)} aria-label="Editar cartão"><Pencil size={15} />Editar</button>}
               {mesFechado(ym) && <span className="tag"><Lock size={11} /> ano encerrado</span>}
               {f.total > 0 && f.status !== 'paga' && <button className="btn primary" onClick={() => setPagar(true)}><Wallet size={16} />Pagar fatura</button>}
               {f.status === 'paga' && !mesFechado(ym) && <button className="btn" onClick={() => pagarFatura(cartao.id, ym, false)}>Desmarcar pagamento</button>}
@@ -547,7 +557,7 @@ export function CartoesScreen() {
                           <button className="btn sm ghost assin-cancelar" aria-label={`Cancelar a assinatura ${s.descricao}`} onClick={async () => {
                             const ultimo = faturaAtual(cartao);
                             const ok = await confirmar({ titulo: `Cancelar ${s.descricao}?`, mensagem: `A última cobrança fica na fatura de ${monthShort(ultimo)}. As seguintes deixam de aparecer.`, confirmar: 'Cancelar assinatura' });
-                            if (ok) { encerrarAssinatura(s.id, ultimo); toast('Assinatura cancelada.', 'ok', { rotulo: 'Desfazer', fn: () => store.undo() }); }
+                            if (ok) { encerrarAssinatura(s.id, ultimo); toastDesfazer('Assinatura cancelada.'); }
                           }}><CalendarX size={14} />Cancelar</button>
                         )}
                       </li>

@@ -1,12 +1,13 @@
 import sys
 from playwright.sync_api import sync_playwright
-URL = '' + (__import__('pathlib').Path(__file__).resolve().parents[1] / 'dist' / 'index.html').as_uri() + ''
+from base import APP, CHROME
+URL = APP
 erros = []
 def check(c, msg):
     print(('OK   ' if c else 'FALHA') + ' ' + msg)
     if not c: erros.append(msg)
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     pg = b.new_page()
     pg.goto(URL); pg.wait_for_timeout(600)
     ev = pg.evaluate

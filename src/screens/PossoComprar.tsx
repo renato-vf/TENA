@@ -6,6 +6,7 @@ import { cartoes } from '../db/cartoes';
 import { simularCompra, type ResultadoSimulacao } from '../db/analise';
 import { taxaAnual, taxaImplicita } from '../db/financiamentos';
 import { Field, Modal, MoneyInput, Seg } from '../ui/kit';
+import { useCelular } from '../ui/celular';
 import { fmtBRL, fmtDate, todayISO } from '../lib/format';
 
 function pctTxt(x: number): string {
@@ -14,6 +15,7 @@ function pctTxt(x: number): string {
 
 export function PossoComprarDialog(props: { cartaoId?: number; onClose: () => void }) {
   useStore();
+  const celular = useCelular();
   const lista = cartoes();
   const [valor, setValor] = useState<number | null>(null);
   const [forma, setForma] = useState<'conta' | 'cartao'>(lista.length ? 'cartao' : 'conta');
@@ -35,7 +37,7 @@ export function PossoComprarDialog(props: { cartaoId?: number; onClose: () => vo
 
   const v = res?.veredito;
   return (
-    <Modal titulo="Posso comprar?" onClose={props.onClose} largo rodape={<><span className="spacer" /><button className="btn" onClick={props.onClose}>Fechar</button><button className="btn primary" onClick={testar}>Testar compra</button></>}>
+    <Modal titulo="Posso comprar?" onClose={props.onClose} semRascunho largo rodape={<><span className="spacer" /><button className="btn" onClick={props.onClose}>Fechar</button><button className="btn primary" onClick={testar}>Testar compra</button></>}>
       <p className="small muted" style={{ marginTop: 0 }}>
         O Tena coloca a compra na sua previsão dos próximos 12 meses e mostra o efeito, sem gravar nada.
       </p>
@@ -53,7 +55,7 @@ export function PossoComprarDialog(props: { cartaoId?: number; onClose: () => vo
           <span className="field-label">Como vai pagar</span>
           <Seg<'conta' | 'cartao'> value={forma} onChange={(x) => { setForma(x); setRes(null); }} options={[
             ...(lista.length ? [{ value: 'cartao' as const, label: 'No cartão' }] : []),
-            { value: 'conta', label: 'Da conta (débito, Pix, boleto)' },
+            { value: 'conta', label: celular ? 'Da conta' : 'Da conta (débito, Pix, boleto)' },
           ]} />
         </div>
         {forma === 'cartao' && lista.length > 1 && (

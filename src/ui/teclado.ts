@@ -30,31 +30,49 @@ export function abreTeclado(el: Element | null): el is HTMLInputElement | HTMLTe
 }
 
 let quadro = 0;
+let vigia = 0;
 let tecladoAberto = false;
+const publicado = new Map<string, number>();
+
+function publicar(nome: string, px: number) {
+  const v = Math.round(px);
+  if (publicado.get(nome) === v) return;
+  publicado.set(nome, v);
+  raiz.style.setProperty(nome, `${v}px`);
+}
 
 function sincronizar() {
   quadro = 0;
   const vv = window.visualViewport;
-  const altura = vv ? vv.height : window.innerHeight;
-  const s = raiz.style;
-  s.setProperty('--vv-topo', `${Math.round(vv ? vv.offsetTop : 0)}px`);
-  s.setProperty('--vv-esq', `${Math.round(vv ? vv.offsetLeft : 0)}px`);
-  s.setProperty('--vv-largura', `${Math.round(vv ? vv.width : window.innerWidth)}px`);
-  s.setProperty('--vv-altura', `${Math.round(altura)}px`);
+  const tela = raiz.clientHeight || window.innerHeight;
   const toque = ehToque();
   const digitando = toque && abreTeclado(document.activeElement);
+  // No app da tela de início não há barras do navegador: sem campo em foco e sem zoom, a área visível é
+  // a tela toda. O iOS 26 às vezes guarda o deslocamento do teclado depois que ele fecha; aqui ele não vale.
+  const inteira = !digitando && raiz.classList.contains('como-app') && Math.abs((vv?.scale ?? 1) - 1) < 0.01;
+  const altura = inteira ? tela : vv ? vv.height : window.innerHeight;
+  publicar('--vv-topo', inteira || !vv ? 0 : vv.offsetTop);
+  publicar('--vv-esq', inteira || !vv ? 0 : vv.offsetLeft);
+  publicar('--vv-largura', inteira || !vv ? raiz.clientWidth || window.innerWidth : vv.width);
+  publicar('--vv-altura', altura);
   raiz.classList.toggle('toque', toque);
   raiz.classList.toggle('digitando', digitando);
   // A página não encolhe (iPhone): a área visível fica bem menor que a tela.
-  const aberto = digitando && altura < (raiz.clientHeight || window.innerHeight) - 120;
+  const aberto = digitando && altura < tela - 120;
   raiz.classList.toggle('teclado', aberto);
   if (aberto && !tecladoAberto) mostrarCampoAtivo();
   tecladoAberto = aberto;
+  // Um campo que some da tela ainda em foco (a janela dele fechou) não avisa no Safari: confere de tempos em tempos.
+  window.clearTimeout(vigia);
+  if (digitando) vigia = window.setTimeout(agendar, 400);
 }
 
 function agendar() {
   if (!quadro) quadro = requestAnimationFrame(sincronizar);
 }
+
+/** Refaz as contas logo (ex.: uma janela com campo em foco acabou de fechar). */
+export { agendar as conferirTeclado };
 
 /**
  * Rola a janela (a parte de dentro, que tem rolagem) até o campo ficar inteiro à vista,

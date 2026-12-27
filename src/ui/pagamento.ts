@@ -1,9 +1,8 @@
 // Aviso depois de dar baixa numa conta: mostra o saldo novo, para ficar claro que ele mudou.
 // O "livre para gastar" muitas vezes não muda, porque já contava com a conta paga; o aviso explica isso.
 import { livreParaGastar, saldoDisponivelHoje } from '../db/calc';
-import { store } from '../db/store';
 import { currentYm, fmtBRL } from '../lib/format';
-import { toast } from './servicos';
+import { toastDesfazer } from './desfazer';
 
 export interface Antes {
   saldo: number;
@@ -23,5 +22,5 @@ export function avisarPagamento(antes: Antes, titulo: string) {
     texto += ` Em conta hoje: ${fmtBRL(saldo)}.`;
     if (livreParaGastar(currentYm()).livre === antes.livre) texto += ' O livre para gastar já contava com isso.';
   }
-  toast(texto, 'ok', { rotulo: 'Desfazer', fn: () => store.undo() });
+  toastDesfazer(texto);
 }

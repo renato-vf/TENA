@@ -1,17 +1,20 @@
 // Aba Memórias: cada ano guardado. Quando o ano termina ele é encerrado (não muda
 // mais), e dá para rever como foi, tirar o extrato e o relatório do ano em PDF.
 import { useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeft, BookHeart, CheckCircle2, Lock, Printer, Receipt, RotateCcw, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowLeft, BookHeart, CheckCircle2, Lock, Printer, Receipt, RotateCcw, Share, Sparkles, TrendingUp } from 'lucide-react';
 import { store, useStore } from '../db/store';
 import { resumoAno } from '../db/calc';
 import { anosDaPlanilha, encerradoEm, estadoDoAno, fecharAno, pendentesDoAno, proximoAEncerrar, reabrirAno, type AcaoPendentes } from '../db/anos';
-import { extratoDoPeriodo, montarRelatorio, type Periodo, type Relatorio } from '../db/relatorio';
+import { extratoDoPeriodo, montarRelatorio, noPeriodo, type Periodo, type Relatorio } from '../db/relatorio';
 import { GraficoBarrasMes, GraficoEntradasSaidas } from '../ui/charts';
 import { Modal, Money, Progress, Seg, Switch } from '../ui/kit';
 import { MarcaT, PalavraTena } from '../ui/marca';
 import { confirmar, toast } from '../ui/servicos';
-import { fmtBRL, fmtDate, fmtDayMonth, monthName, monthShort, todayISO } from '../lib/format';
+import { fmtBRL, fmtDate, fmtDayMonth, monthName, monthShort, plural, todayISO } from '../lib/format';
 import { Info } from '../ui/pop';
+import { enviarPdf, montaPdf } from '../ui/pdf';
+import { pdfRelatorio } from '../pdf/documentos';
+import { antesDeEntrar, esquecerDaTela, useDaTela, useVoltar } from '../ui/voltar';
 
 // ---------- fechamento do ano ----------
 
@@ -56,9 +59,9 @@ export function FechamentoDialog(props: { ano: number; onClose: (fechou: boolean
           <div className="col" style={{ gap: '0.5rem' }}>
             <b>Ficaram {pend.length} {pend.length === 1 ? 'item' : 'itens'} em aberto em {ano}</b>
             <span className="small muted">
-              {saidas.length > 0 && <>{saidas.length} conta(s) a pagar ({fmtBRL(saidas.reduce((s, l) => s + l.valor_previsto, 0))})</>}
+              {saidas.length > 0 && <>{plural(saidas.length, 'conta', 'contas')} a pagar ({fmtBRL(saidas.reduce((s, l) => s + l.valor_previsto, 0))})</>}
               {saidas.length > 0 && entradas.length > 0 && ' e '}
-              {entradas.length > 0 && <>{entradas.length} entrada(s) a receber ({fmtBRL(entradas.reduce((s, l) => s + l.valor_previsto, 0))})</>}.
+              {entradas.length > 0 && <>{plural(entradas.length, 'entrada', 'entradas')} a receber ({fmtBRL(entradas.reduce((s, l) => s + l.valor_previsto, 0))})</>}.
               {' '}Exemplos: {pend.slice(0, 4).map((l) => `${l.descricao} (${fmtDayMonth(l.vencimento)})`).join(', ')}{pend.length > 4 ? '…' : ''}
             </span>
             <div className="col" style={{ gap: '0.375rem' }}>
@@ -126,6 +129,7 @@ function Pagina({ titulo, children, numero }: { titulo?: string; children: React
   );
 }
 
+
 function RelatorioView({ r, comExtrato, soExtrato }: { r: Relatorio; comExtrato: boolean; soExtrato: boolean }) {
   const extrato = useMemo(() => (comExtrato || soExtrato ? extratoDoPeriodo(r.ano, r.periodo) : []), [r, comExtrato, soExtrato]);
   const estado = estadoDoAno(r.ano);
@@ -160,7 +164,7 @@ function RelatorioView({ r, comExtrato, soExtrato }: { r: Relatorio; comExtrato:
           <Kpi rotulo="Entrou" v={t.entradas} cls="pos" />
           <Kpi rotulo="Gastou" v={t.gastos} />
           <Kpi rotulo="Guardou em metas" v={t.guardado} />
-          <Kpi rotulo="Sobrou" v={t.resultado} cls={t.resultado < 0 ? 'neg' : 'pos'} dica={t.taxaPoupanca !== null ? `${Math.round(Math.max(0, (t.entradas - t.gastos) / Math.max(1, t.entradas)) * 100)}% da renda não foi gasta` : undefined} />
+          <Kpi rotulo="Sobrou" v={t.resultado} cls={t.resultado < 0 ? 'neg' : 'pos'} dica={t.taxaPoupanca !== null && t.entradas > t.gastos ? `${Math.round(((t.entradas - t.gastos) / Math.max(1, t.entradas)) * 100)}% da renda não foi gasta` : undefined} />
         </div>
         <p className="rel-frase">
           Você começou o período com <b>{fmtBRL(t.saldoInicio)}</b> e {r.parcial ? 'deve terminar' : 'terminou'} com <b>{fmtBRL(t.saldoFim)}</b> nas contas
@@ -246,7 +250,7 @@ function RelatorioView({ r, comExtrato, soExtrato }: { r: Relatorio; comExtrato:
         </div>
       </Pagina>
 
-      <Pagina numero={++pag} titulo={`O que melhorar em ${r.proximoRotulo}`}>
+      <Pagina numero={++pag} titulo={`O que melhorar ${noPeriodo(r.proximoRotulo)}`}>
         <div className="rel-recs">
           {r.recomendacoes.map((x) => (
             <div key={x.titulo} className="rel-rec">
@@ -302,13 +306,15 @@ function ExtratoTabela({ extrato }: { extrato: ReturnType<typeof extratoDoPeriod
 
 function RelatorioTela(props: { ano: number; periodo: Periodo; soExtrato: boolean; voltar: () => void }) {
   useStore();
-  const [periodo, setPeriodo] = useState<Periodo>(props.periodo);
+  useVoltar(true, props.voltar);
+  const [periodo, setPeriodo] = useDaTela<Periodo>('rel-periodo', props.periodo);
   const [comExtrato, setComExtrato] = useState(false);
   const r = useMemo(() => montarRelatorio(props.ano, periodo), [props.ano, periodo, store.version]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="content relatorio">
       <div className="page-head no-print">
-        <button className="btn ghost" onClick={props.voltar}><ArrowLeft size={16} />Memórias</button>
+        <button className="btn ghost sem-celular" onClick={props.voltar}><ArrowLeft size={16} />Memórias</button>
+        <h1 className="so-celular">{props.soExtrato ? 'Extrato' : 'Relatório'} de {props.ano}</h1>
         <span className="spacer" />
         <Seg<Periodo> value={periodo} onChange={setPeriodo} options={[{ value: 'ano', label: 'Ano inteiro' }, { value: 's1', label: '1º semestre' }, { value: 's2', label: '2º semestre' }]} />
         {!props.soExtrato && (
@@ -317,7 +323,9 @@ function RelatorioTela(props: { ano: number; periodo: Periodo; soExtrato: boolea
             <span>Incluir o extrato completo</span>
           </label>
         )}
-        <button className="btn primary" onClick={() => window.print()}><Printer size={16} />Imprimir / salvar PDF</button>
+        {montaPdf() ? (
+          <button className="btn primary" disabled={!r.meses.length} onClick={() => enviarPdf(() => pdfRelatorio(props.ano, periodo, { comExtrato, soExtrato: props.soExtrato }))}><Share size={16} />Compartilhar em PDF</button>
+        ) : <button className="btn primary" onClick={() => window.print()}><Printer size={16} />Imprimir / salvar PDF</button>}
       </div>
       {!r.meses.length ? <div className="alerta">Este período é anterior ao início da planilha.</div> : <RelatorioView r={r} comExtrato={comExtrato} soExtrato={props.soExtrato} />}
     </div>
@@ -372,7 +380,7 @@ function CartaoAno({ ano, abrir, encerrar }: { ano: number; abrir: (soExtrato: b
 
 export function MemoriasScreen() {
   useStore();
-  const [rel, setRel] = useState<{ ano: number; periodo: Periodo; soExtrato: boolean } | null>(() => {
+  const [rel, setRel] = useDaTela<{ ano: number; periodo: Periodo; soExtrato: boolean } | null>('relatorio', () => {
     try {
       const pedido = sessionStorage.getItem('tena:relatorio');
       sessionStorage.removeItem('tena:relatorio');
@@ -382,6 +390,11 @@ export function MemoriasScreen() {
     }
   });
   const [fechar, setFechar] = useState<number | null>(null);
+  const abrirRel = (ano: number, soExtrato: boolean) => {
+    antesDeEntrar();
+    esquecerDaTela('rel-periodo');
+    setRel({ ano, periodo: 'ano', soExtrato });
+  };
   if (rel) return <RelatorioTela ano={rel.ano} periodo={rel.periodo} soExtrato={rel.soExtrato} voltar={() => setRel(null)} />;
   const anos = anosDaPlanilha();
   return (
@@ -393,9 +406,9 @@ export function MemoriasScreen() {
         </div>
       </div>
       <div className="anos-grid">
-        {anos.map((a) => <CartaoAno key={a} ano={a} abrir={(so) => setRel({ ano: a, periodo: 'ano', soExtrato: so })} encerrar={() => setFechar(a)} />)}
+        {anos.map((a) => <CartaoAno key={a} ano={a} abrir={(so) => abrirRel(a, so)} encerrar={() => setFechar(a)} />)}
       </div>
-      {fechar && <FechamentoDialog ano={fechar} onClose={(ok) => { const a = fechar; setFechar(null); if (ok) setRel({ ano: a, periodo: 'ano', soExtrato: false }); }} />}
+      {fechar && <FechamentoDialog ano={fechar} onClose={(ok) => { const a = fechar; setFechar(null); if (ok) abrirRel(a, false); }} />}
     </div>
   );
 }

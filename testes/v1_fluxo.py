@@ -1,9 +1,10 @@
 """Teste de ponta a ponta do Tena no Chrome (com acesso a arquivos simulado)."""
 import base64, json, sys, datetime
 from playwright.sync_api import sync_playwright, expect
+from base import APP, CHROME, SAIDA
 
-URL = '' + (__import__('pathlib').Path(__file__).resolve().parents[1] / 'dist' / 'index.html').as_uri() + ''
-SHOTS = 'saida/shots'
+URL = APP
+SHOTS = SAIDA
 hoje = datetime.date.today()
 ym = hoje.strftime('%Y-%m')
 def add_months(ymv, n):
@@ -43,7 +44,7 @@ def check(cond, msg):
         erros.append(msg)
 
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     ctx = b.new_context(viewport={'width': 1360, 'height': 900}, locale='pt-BR', timezone_id='America/Sao_Paulo')
     ctx.add_init_script(FAKE_FS)
     pg = ctx.new_page()
@@ -195,7 +196,7 @@ with sync_playwright() as p:
     # ---------- 8. exportar para Excel ----------
     for ano in (hoje.year, hoje.year + 1):
         b64 = ev(f"(() => {{ const u = __tena.montarExcel({ano}); let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }})()")
-        open(f'saida/teste_{ano}.xlsx', 'wb').write(base64.b64decode(b64))
+        open(f'{SAIDA}/teste_{ano}.xlsx', 'wb').write(base64.b64decode(b64))
     print('     xlsx gerados')
 
     # ---------- 9. fechar e reabrir com senha ----------

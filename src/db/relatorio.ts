@@ -8,7 +8,7 @@ import { financiamentos, resumoFinanciamento } from './financiamentos';
 import { custoMensalMedio, metas, progressoMeta } from './metas';
 import { estadoDoAno, notasDoAno } from './anos';
 import type { LancamentoView } from './types';
-import { addDays, currentYm, firstDay, fmtBRL, lastDay, todayISO } from '../lib/format';
+import { addDays, currentYm, firstDay, fmtBRL, lastDay, plural, todayISO } from '../lib/format';
 
 export type Periodo = 'ano' | 's1' | 's2';
 
@@ -190,14 +190,14 @@ export function montarRelatorio(ano: number, periodo: Periodo): Relatorio {
   // ---------- metas ----------
   const listaMetas = metas(true).map((m) => {
     const p = progressoMeta(m);
-    const noPeriodo = Number(
+    const guardado = Number(
       store.value(
         `SELECT COALESCE(SUM(CASE WHEN s.tipo = 'saida' THEN l.valor_pago ELSE -l.valor_pago END), 0)
          FROM lancamentos l JOIN secoes s ON s.id = l.secao_id WHERE l.meta_id = ? AND l.status = 'pago' AND l.data_pagamento BETWEEN ? AND ?`,
         [m.id, firstDay(ini), lastDay(fim)],
       ),
     ) || 0;
-    return { nome: m.nome, icone: m.icone, guardadoPeriodo: noPeriodo, total: p.guardado, alvo: m.alvo, pct: p.pct };
+    return { nome: m.nome, icone: m.icone, guardadoPeriodo: guardado, total: p.guardado, alvo: m.alvo, pct: p.pct };
   });
 
   // ---------- atrasos, juros e multas ----------
@@ -248,7 +248,7 @@ export function montarRelatorio(ano: number, periodo: Periodo): Relatorio {
   if (taxa !== null && renda > 0) {
     if (taxa < 0.1) {
       const alvo = Math.ceil((renda * 0.1) / 1000) * 1000;
-      rec.push({ titulo: 'Guarde primeiro, gaste depois', texto: `Sobraram ${Math.round(taxa * 100)}% da renda. O recomendado é guardar pelo menos 10% logo que o dinheiro entra, não com o que sobrar no fim do mês.`, meta: `Guardar ${reais(alvo)} por mês` });
+      rec.push({ titulo: 'Guarde primeiro, gaste depois', texto: `${taxa < 0 ? `Os gastos passaram da renda em ${Math.round(-taxa * 100)}%.` : `Sobraram ${Math.round(taxa * 100)}% da renda.`} O recomendado é guardar pelo menos 10% logo que o dinheiro entra, não com o que sobrar no fim do mês.`, meta: `Guardar ${reais(alvo)} por mês` });
       plano.push(`Criar uma meta mensal de ${reais(alvo)} (10% da renda), no dia seguinte ao do recebimento.`);
     } else if (taxa < 0.2) {
       const extra = Math.ceil((renda * (0.2 - taxa)) / 1000) * 1000;
@@ -299,13 +299,16 @@ export function montarRelatorio(ano: number, periodo: Periodo): Relatorio {
   if ((atraso?.qtd ?? 0) > 0 || emAberto > 0) {
     rec.push({
       titulo: 'Contas em dia',
-      texto: `${atraso?.qtd ?? 0} conta(s) foram pagas depois do vencimento${(atraso?.extra ?? 0) > 0 ? `, com ${fmtBRL(atraso!.extra)} a mais em juros e multas` : ''}${emAberto ? `, e ${emAberto} ficaram em aberto` : ''}.`,
+      texto: [
+        atraso?.qtd ? `${plural(atraso.qtd, 'conta foi paga', 'contas foram pagas')} depois do vencimento${atraso.extra > 0 ? `, com ${fmtBRL(atraso.extra)} a mais em juros e multas` : ''}.` : '',
+        emAberto ? `${plural(emAberto, 'conta vencida ainda está', 'contas vencidas ainda estão')} em aberto.` : '',
+      ].filter(Boolean).join(' '),
       meta: 'Zero atrasos',
     });
-    plano.push('Exportar os vencimentos para a agenda do celular (Arquivo › Lembretes na agenda).');
+    plano.push('Levar os vencimentos para a agenda do celular (no menu do Tena, em Lembretes).');
   }
   if (diasNoVermelho > 0) {
-    rec.push({ titulo: 'Dias no vermelho', texto: `A conta ficou negativa em ${diasNoVermelho} dia(s). Quando as contas vencem antes de o dinheiro entrar, pedir a mudança do vencimento resolve sem gastar nada.` });
+    rec.push({ titulo: 'Dias no vermelho', texto: `A conta ficou negativa em ${plural(diasNoVermelho, 'dia', 'dias')}. Quando as contas vencem antes de o dinheiro entrar, pedir a mudança do vencimento resolve sem gastar nada.` });
     plano.push('Pedir a mudança dos vencimentos que caem antes do dia em que o dinheiro entra.');
   }
   const comprometido = listaFin.reduce((s, f) => s + f.pago, 0) / n;
@@ -342,6 +345,11 @@ export function extratoDoPeriodo(ano: number, periodo: Periodo): { ym: string; i
   return mesesDoPeriodo(ano, periodo).map((ym) => ({
     ym, itens: lancView("l.competencia = ? AND l.status <> 'cancelado'", [ym], 's.tipo, l.vencimento, l.id'),
   }));
+}
+
+/** "em 2027", "no 2º semestre de 2026". */
+export function noPeriodo(rotulo: string): string {
+  return rotulo.startsWith('o ') ? `n${rotulo}` : `em ${rotulo}`;
 }
 
 export function rotuloEstado(ano: number): string {

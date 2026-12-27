@@ -1,36 +1,42 @@
 // Todos os lançamentos numa grade, como uma planilha: filtros, busca,
 // ordenação por coluna, edição e exportação do que está filtrado.
 import { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Download, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, LayoutList, Search, SlidersHorizontal } from 'lucide-react';
 import { store, useStore } from '../db/store';
 import { lancView, secoes } from '../db/ops';
 import type { Categoria, LancamentoView } from '../db/types';
-import { Money } from '../ui/kit';
+import { Money, Vazio } from '../ui/kit';
 import { PayBox } from './Mes';
 import { LancamentoDialog } from './LancamentoDialog';
 import { salvarExportacao } from '../db/file';
 import { currentYm, fmtBRL, fmtDate, plural, todayISO } from '../lib/format';
 import { Info } from '../ui/pop';
+import { useDaTela } from '../ui/voltar';
+import { useCelular, verboTocar } from '../ui/celular';
 
 type Coluna = 'vencimento' | 'descricao' | 'secao' | 'categoria' | 'conta' | 'previsto' | 'pago' | 'pagamento' | 'situacao';
 
 const situacao = (l: LancamentoView, hoje: string) =>
   l.status === 'pago' ? 'pago' : l.status === 'cancelado' ? 'cancelado' : l.vencimento < hoje ? 'atrasado' : 'em aberto';
 
+/** "05/10/26": no celular, a data cabe na linha da categoria. */
+const dataCurta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
+
 export function LancamentosScreen() {
   useStore();
+  const celular = useCelular();
   const ano = currentYm().slice(0, 4);
-  const [de, setDe] = useState(`${ano}-01`);
-  const [ate, setAte] = useState(`${ano}-12`);
-  const [tipo, setTipo] = useState<'' | 'entrada' | 'saida'>('');
-  const [secaoId, setSecaoId] = useState('');
-  const [categoriaId, setCategoriaId] = useState('');
-  const [status, setStatus] = useState('');
-  const [busca, setBusca] = useState('');
-  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  const [de, setDe] = useDaTela('l-de', `${ano}-01`);
+  const [ate, setAte] = useDaTela('l-ate', `${ano}-12`);
+  const [tipo, setTipo] = useDaTela<'' | 'entrada' | 'saida'>('l-tipo', '');
+  const [secaoId, setSecaoId] = useDaTela('l-secaoId', '');
+  const [categoriaId, setCategoriaId] = useDaTela('l-categoriaId', '');
+  const [status, setStatus] = useDaTela('l-status', '');
+  const [busca, setBusca] = useDaTela('l-busca', '');
+  const [filtrosAbertos, setFiltrosAbertos] = useDaTela('l-filtrosAbertos', false);
   const filtrosAtivos = [de !== `${ano}-01`, ate !== `${ano}-12`, tipo, secaoId, categoriaId, status].filter(Boolean).length;
-  const [ordem, setOrdem] = useState<{ col: Coluna; asc: boolean }>({ col: 'vencimento', asc: true });
-  const [limite, setLimite] = useState(300);
+  const [ordem, setOrdem] = useDaTela<{ col: Coluna; asc: boolean }>('l-ordem', { col: 'vencimento', asc: true });
+  const [limite, setLimite] = useDaTela('l-limite', 300);
   const [editar, setEditar] = useState<number | null>(null);
   const hoje = todayISO();
 
@@ -103,10 +109,10 @@ export function LancamentosScreen() {
       <div className="page-head">
         <div>
           <h1>Lançamentos</h1>
-          <p className="sub">Tudo o que está na planilha. <Info>Use os filtros e a busca para achar qualquer lançamento. Clique numa linha para editar.</Info></p>
+          <p className="sub">Tudo o que está na planilha. <Info>Use os filtros e a busca para achar qualquer lançamento. {verboTocar(true)} numa linha para editar.</Info></p>
         </div>
         <span className="spacer" />
-        <button className="btn" onClick={exportar}><Download size={16} /> Exportar CSV</button>
+        {!celular && <button className="btn" onClick={exportar}><Download size={16} /> Exportar CSV</button>}
       </div>
 
       <div className="card card-pad">
@@ -153,10 +159,10 @@ export function LancamentosScreen() {
             </select>
           </div>
           <div className="field f-busca">
-            <label htmlFor="f-busca">Buscar</label>
+            <label htmlFor="f-busca" className={celular ? 'sr-only' : ''}>Buscar</label>
             <div className="row" style={{ position: 'relative' }}>
               <Search size={16} className="faint" style={{ position: 'absolute', left: 10 }} />
-              <input id="f-busca" className="input" style={{ paddingLeft: '2rem' }} placeholder="Descrição, categoria, observação…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+              <input id="f-busca" className="input" style={{ paddingLeft: '2rem' }} placeholder={celular ? 'Buscar' : 'Descrição, categoria, observação…'} value={busca} onChange={(e) => setBusca(e.target.value)} />
               <button type="button" className={`btn so-celular-flex ${filtrosAtivos ? 'ativo' : ''}`} onClick={() => setFiltrosAbertos((v) => !v)} aria-expanded={filtrosAbertos} aria-controls="f-de">
                 <SlidersHorizontal size={16} /> Filtros{filtrosAtivos ? ` (${filtrosAtivos})` : ''}
               </button>
@@ -169,9 +175,15 @@ export function LancamentosScreen() {
         <div className="card-head">
           <span className="bold">{plural(filtrados.length, 'lançamento', 'lançamentos')}</span>
           <span className="spacer" />
+          {celular && <button className="btn sm ghost" onClick={exportar}><Download size={15} />CSV</button>}
           <span className="small muted">previsto <b className="num">{fmtBRL(totPrev)}</b> · pago/recebido <b className="num">{fmtBRL(totPago)}</b></span>
         </div>
-        <div className="tabela-scroll">
+        {!filtrados.length && (Number(store.value('SELECT count(*) FROM lancamentos')) ? (
+          <Vazio icone={<Search size={28} />} titulo="Nada com esses filtros" texto="Mude o período, a busca ou os filtros para ver outros lançamentos." />
+        ) : (
+          <Vazio icone={<LayoutList size={28} />} titulo="Nenhum lançamento ainda" texto={celular ? 'O botão + lança o primeiro.' : 'Use "Novo lançamento" para lançar o primeiro.'} />
+        ))}
+        {filtrados.length > 0 && <div className="tabela-scroll">
           <table className="grade lanc-grade">
             <thead>
               <tr>
@@ -192,33 +204,35 @@ export function LancamentosScreen() {
                     setEditar(l.id);
                   }}>
                     <td className="w-check">{l.status !== 'cancelado' && <PayBox l={l} />}</td>
-                    <td className="num">{fmtDate(l.vencimento)}</td>
+                    {!celular && <td className="num">{fmtDate(l.vencimento)}</td>}
                     <td>
                       <div className="lanc-desc">
                         <span className="desc-text">{l.descricao}</span>
                         {l.parcelas ? <span className="tag">{l.parcela}/{l.parcelas}</span> : null}
                       </div>
-                      <span className="lanc-meta"><span className="bolinha" style={{ background: l.secao_cor }} />{l.secao_nome}{l.categoria_nome ? ` · ${l.categoria_icone ?? ''} ${l.categoria_nome}` : ''}</span>
+                      {celular ? (
+                        <span className="lanc-meta"><span className="bolinha" style={{ background: l.secao_cor }} /><span className="num">{dataCurta(l.vencimento)}</span> · {l.categoria_nome ? `${l.categoria_icone ?? ''} ${l.categoria_nome}` : l.secao_nome}</span>
+                      ) : (
+                        <span className="lanc-meta"><span className="bolinha" style={{ background: l.secao_cor }} />{l.secao_nome}{l.categoria_nome ? ` · ${l.categoria_icone ?? ''} ${l.categoria_nome}` : ''}</span>
+                      )}
                     </td>
-                    {variasContas && <td className="small muted" style={{ whiteSpace: 'nowrap' }}>{l.conta_nome}</td>}
+                    {variasContas && !celular && <td className="small muted" style={{ whiteSpace: 'nowrap' }}>{l.conta_nome}</td>}
                     <td className="valor">
                       <Money v={(l.tipo === 'entrada' ? 1 : -1) * (l.status === 'pago' ? l.valor_pago ?? 0 : l.valor_previsto)} colorir={l.tipo === 'entrada'} />
                       {l.status === 'pago' && l.valor_pago !== l.valor_previsto && <span className="pago-dif">previsto {fmtBRL(l.valor_previsto)}</span>}
                     </td>
-                    <td>
-                      {sit === 'pago' ? <span className="situacao-ok">{l.tipo === 'entrada' ? 'recebido' : 'pago'} em {fmtDate(l.data_pagamento)}</span>
+                    <td className="lanc-sit">
+                      {/* No celular o círculo marcado já diz que foi pago. */}
+                      {celular && sit === 'pago' ? null : sit === 'pago' ? <span className="situacao-ok">{l.tipo === 'entrada' ? 'recebido' : 'pago'} em {fmtDate(l.data_pagamento)}</span>
                         : sit === 'atrasado' ? <span className="tag atrasado">atrasado</span>
                         : <span className="situacao-ok">{sit}</span>}
                     </td>
                   </tr>
                 );
               })}
-              {!filtrados.length && (
-                <tr><td colSpan={variasContas ? 6 : 5} className="muted small" style={{ padding: '1.25rem' }}>Nenhum lançamento com esses filtros.</td></tr>
-              )}
             </tbody>
           </table>
-        </div>
+        </div>}
         {filtrados.length > limite && (
           <div style={{ padding: '0.75rem' }}>
             <button className="btn" onClick={() => setLimite((l) => l + 500)}>Mostrar mais ({filtrados.length - limite} restantes)</button>

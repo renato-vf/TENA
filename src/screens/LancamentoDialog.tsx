@@ -10,12 +10,14 @@ import {
 import type { Categoria } from '../db/types';
 import { Field, Modal, MoneyInput, Seg, Switch } from '../ui/kit';
 import { ehToque } from '../ui/teclado';
+import { dicaDesfazer, useCelular } from '../ui/celular';
 import { CampoSugestoes } from '../ui/sugestoes';
 import { confirmar, escolher, toast } from '../ui/servicos';
 import { addMonths, currentYm, dateInMonth, dayOf, fmtBRL, fmtDate, monthShort, todayISO, ymOf } from '../lib/format';
 import { cartoes, criarCompra, faturaDaCompra, vencimentoDaFatura } from '../db/cartoes';
 import { lerCodigo, type CodigoLido } from '../lib/codigos';
 import { irPara } from '../ui/navegar';
+import { toastDesfazer } from '../ui/desfazer';
 
 export interface LancamentoDialogProps {
   id?: number;
@@ -29,6 +31,7 @@ export interface LancamentoDialogProps {
 
 export function LancamentoDialog(props: LancamentoDialogProps) {
   useStore();
+  const celular = useCelular();
   const existente = props.id ? getLanc(props.id) : undefined;
   const travado = !!existente && mesFechado(existente.competencia);
   const rec = existente?.recorrencia_id ? getRec(existente.recorrencia_id) : undefined;
@@ -153,7 +156,7 @@ export function LancamentoDialog(props: LancamentoDialogProps) {
   const excluir = async () => {
     if (!existente) return;
     if (!existente.recorrencia_id) {
-      const ok = await confirmar({ titulo: 'Excluir lançamento?', mensagem: `"${existente.descricao}" será removido. Dá para desfazer com Ctrl+Z.`, confirmar: 'Excluir', perigo: true });
+      const ok = await confirmar({ titulo: 'Excluir lançamento?', mensagem: `"${existente.descricao}" será removido. ${dicaDesfazer()}`, confirmar: 'Excluir', perigo: true });
       if (!ok) return;
       excluirLancamento(existente.id, 'este');
     } else {
@@ -169,7 +172,7 @@ export function LancamentoDialog(props: LancamentoDialogProps) {
       if (!r) return;
       excluirLancamento(existente.id, r);
     }
-    toast('Excluído.', 'ok', { rotulo: 'Desfazer', fn: () => store.undo() });
+    toastDesfazer('Excluído.');
     props.onClose();
   };
 
@@ -193,7 +196,7 @@ export function LancamentoDialog(props: LancamentoDialogProps) {
                 className="btn ghost"
                 onClick={() => {
                   duplicarLancamento(existente.id);
-                  toast('Cópia criada no mesmo mês.');
+                  toastDesfazer('Cópia criada no mesmo mês.');
                   props.onClose();
                 }}
               >
@@ -236,8 +239,8 @@ export function LancamentoDialog(props: LancamentoDialogProps) {
         </div>
       )}
       <fieldset disabled={travado} className="fieldset-limpo">
-      <div className="form-grid">
-        <Field label="Descrição" className="full" htmlFor="ld-desc">
+      <div className="form-grid lanc-form">
+        <Field label="Descrição" className="full campo-1" htmlFor="ld-desc">
           <CampoSugestoes
             id="ld-desc"
             className="input"
@@ -287,11 +290,12 @@ export function LancamentoDialog(props: LancamentoDialogProps) {
         <Field
           label={repetir === 'parcelado' ? (modoValor === 'total' ? 'Valor total da compra' : 'Valor de cada parcela') : 'Valor'}
           htmlFor="ld-valor"
+          className="campo-2"
           hint={repetir === 'parcelado' && valor ? (modoValor === 'total' ? `${parcelas}x de ${fmtBRL(valorParcela)}` : `Total: ${fmtBRL((valor ?? 0) * parcelas)}`) : undefined}
         >
           <MoneyInput id="ld-valor" value={valor} onChange={(v) => { setValor(v); setErro(''); }} onEnter={salvar} />
         </Field>
-        <Field label={cartaoEscolhido ? 'Data da compra' : existente?.recorrencia_id ? `Vencimento (mês de ${monthShort(existente.competencia)})` : repetir === 'nao' ? 'Data (vencimento)' : 'Primeiro vencimento'} htmlFor="ld-venc"
+        <Field label={cartaoEscolhido ? 'Data da compra' : existente?.recorrencia_id ? `Vencimento (mês de ${monthShort(existente.competencia)})` : repetir === 'nao' ? 'Data (vencimento)' : 'Primeiro vencimento'} htmlFor="ld-venc" className="campo-3"
           hint={cartaoEscolhido ? `Cai na fatura de ${monthShort(faturaDaCompra(cartaoEscolhido, vencimento))} (vence ${fmtDate(vencimentoDaFatura(cartaoEscolhido, faturaDaCompra(cartaoEscolhido, vencimento)))}).` : undefined}>
           <input id="ld-venc" type="date" className="input" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />
         </Field>
@@ -305,7 +309,7 @@ export function LancamentoDialog(props: LancamentoDialogProps) {
                 setPagarCom(Number(v));
                 if (Number(v) && vencimento > hoje) setVencimento(hoje);
               }}
-              options={[{ value: '0', label: 'Da conta (Pix, boleto, débito)' }, ...listaCartoes.map((c) => ({ value: String(c.id), label: <><CreditCard size={13} style={{ verticalAlign: '-2px' }} /> {c.nome}</> }))]}
+              options={[{ value: '0', label: celular ? 'Da conta' : 'Da conta (Pix, boleto, débito)' }, ...listaCartoes.map((c) => ({ value: String(c.id), label: <><CreditCard size={13} style={{ verticalAlign: '-2px' }} /> {c.nome}</> }))]}
             />
           </div>
         )}
@@ -317,14 +321,14 @@ export function LancamentoDialog(props: LancamentoDialogProps) {
               onChange={setRepetir}
               options={[
                 { value: 'nao', label: 'Só uma vez' },
-                { value: 'mensal', label: cartaoEscolhido ? 'Todo mês (assinatura)' : 'Todo mês (conta fixa)' },
+                { value: 'mensal', label: celular ? 'Todo mês' : cartaoEscolhido ? 'Todo mês (assinatura)' : 'Todo mês (conta fixa)' },
                 { value: 'parcelado', label: 'Parcelado' },
               ]}
             />
             {repetir === 'mensal' && (
               <div className="row wrap small">
                 <span className="muted">Repete todo dia {dayOf(vencimento)} a partir de {monthShort(ymOf(vencimento))}, até</span>
-                <input type="month" className="input" style={{ width: 'auto' }} value={ateMes} min={ymOf(vencimento)} onChange={(e) => setAteMes(e.target.value)} aria-label="Repetir até" />
+                <input type="month" className="input" style={{ width: 'auto', minWidth: '8rem' }} value={ateMes} min={ymOf(vencimento)} onChange={(e) => setAteMes(e.target.value)} aria-label="Repetir até" />
                 <span className="muted">{ateMes ? '' : '(sem data para acabar)'}</span>
               </div>
             )}

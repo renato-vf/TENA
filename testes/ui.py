@@ -1,18 +1,19 @@
 from playwright.sync_api import sync_playwright
-out = str(__import__('pathlib').Path(__file__).with_name('saida'))
-codigos = open(str(__import__('pathlib').Path(__file__).with_name('codigos.txt'))).read().split('\n')
+from base import APP, CHROME, CODIGOS, SAIDA
+out = SAIDA
+codigos = open(CODIGOS).read().split('\n')
 falhas = []
 def check(nome, cond, info=''):
     print(('OK   ' if cond else 'FALHA') + ' ' + nome + (f'  [{info}]' if info else ''))
     if not cond: falhas.append(nome)
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     ctx = b.new_context(viewport={'width': 1400, 'height': 900}, locale='pt-BR')
     pg = ctx.new_page()
     logs = []
     pg.on('console', lambda m: logs.append(f'{m.type}: {m.text}') if m.type == 'error' else None)
     pg.on('pageerror', lambda e: logs.append(f'PAGEERROR: {e}'))
-    pg.goto('' + (__import__('pathlib').Path(__file__).resolve().parents[1] / 'dist' / 'index.html').as_uri() + ''); pg.wait_for_timeout(900)
+    pg.goto(APP); pg.wait_for_timeout(900)
     pg.evaluate("""async () => { await window.__tena.file.criarNovo({ nome: 'Minhas finanças', dono: 'Ana', modelo: 'autonomo', inicio: '2026-12-01', contaNome: 'Conta', saldoInicial: 400000, fonte: 'normal', modo: 'completo' }); }""")
     pg.wait_for_timeout(500)
     sb = pg.locator('.sidebar')

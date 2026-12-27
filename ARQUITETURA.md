@@ -38,11 +38,19 @@ fica guardada dentro do app (veja [No iPhone](#no-iphone)). Valores de dinheiro 
 | `src/ui/cores.ts` | A cor de destaque vira uma paleta inteira, conferida por contraste nos dois temas |
 | `src/ui/pop.tsx` | Balões de detalhe e o ⓘ |
 | `src/ui/teclado.ts` | Telas de toque: teclado do celular, área visível, Enter leva ao próximo campo |
+| `src/ui/celular.ts` | Quando a tela é de celular (600 px ou menos) e o que muda no texto e no toque |
+| `src/ui/painel.tsx` | Celular: o botão Menu, o "+" e o pop-up com todas as telas e ações |
+| `src/ui/voltar.ts` | A pilha de lugares para onde dá para voltar e o que cada tela lembra |
+| `src/ui/gestos.ts` | Voltar arrastando da borda esquerda e puxar janelas para baixo |
+| `src/ui/aparencia.ts` | Tema, tamanho da letra e cor de destaque na página inteira |
+| `src/ui/desfazer.ts` | O aviso com "Desfazer", preso à mudança de que ele fala |
+| `src/ui/pdf.ts`, `src/pdf/` | PDF no celular: quando montar e enviar; o arquivo, a folha e os dois documentos |
 | `src/ui/envio.tsx` | iPhone: janela "Enviar uma cópia" (menu de compartilhar) |
 | `src/ui/instalavel.ts` | iPhone: service worker, aviso de versão nova, margens do entalhe |
 | `src/screens/` | Telas (o tutorial fica em `Tutorial.tsx`, o Tena AI em `Assistente.tsx`) |
-| `src/fonts.css`, `src/styles.css` | Fontes embutidas e todo o visual (cores, tipografia, animações) |
+| `src/fonts.css`, `src/styles.css`, `src/celular.css` | Fontes embutidas, todo o visual (cores, tipografia, animações) e o que só vale na tela de celular |
 | `iphone/`, `scripts/iphone.mjs` | Manifest, service worker e ícones; o script monta o site em `dist-iphone/` ou `docs/` |
+| `scripts/fontes-pdf.py` | Recorta as fontes para os PDFs (só precisa rodar de novo se as fontes mudarem) |
 
 ## Regra do saldo (`calc.ts`)
 
@@ -84,6 +92,33 @@ sabe: nomes de contas e cartões e o histórico, de onde sai a categoria de cada
 dúvida (o mesmo nome num cartão e numa conta, duas contas parecidas), pergunta. Cada ação tem Desfazer e
 Editar.
 
+## No celular
+
+Até 600 px de largura, o menu do lado dá lugar a dois botões que flutuam embaixo: **Menu** e **+**. Tudo o que
+só existe nesse tamanho está em `celular.css`; do tablet para cima, nada disso vale.
+
+**Voltar.** `voltar.ts` guarda uma pilha só com tudo de onde dá para sair: telas visitadas, telas dentro de telas
+(um relatório, uma parte das Configurações), janelas e passos de uma janela. O gesto da borda, o botão "‹" e a seta
+das janelas tiram sempre o que está por cima. O Tena não usa o histórico do navegador: sem entradas nele, o gesto do
+próprio iPhone não começa, e os dois nunca disputam o mesmo dedo.
+
+Ao sair de uma tela, a pilha guarda uma foto dela (uma cópia do que estava à vista), a altura da página e o que ela
+lembra (`useDaTela`: mês, filtro, busca, aba). Durante o gesto, a tela atual anda com o dedo sobre essa foto. Ao
+soltar depois de um terço da largura, ou com um movimento rápido, a tela de verdade entra no lugar da foto no mesmo
+quadro. Uma janela com algo escrito volta para o lugar e pergunta antes de sair.
+
+Nenhum movimento do dedo é segurado antes de 8 px: no iPhone, chamar `preventDefault` num `touchmove` cancela o
+clique, e o dedo sempre escorrega um pouco num toque comum.
+
+**Teclado.** No iPhone, o teclado cobre a página sem encolhê-la. `teclado.ts` acompanha a área visível
+(`visualViewport`) e a publica em variáveis CSS; as janelas cabem exatamente acima do teclado, e os botões de baixo
+saem de cena enquanto se digita.
+
+**PDF.** Num app da tela de início, a impressão da página não é garantida. Em aparelhos de toque, `src/pdf/` monta o
+arquivo: `escritor.ts` escreve o formato (texto com as fontes embutidas, caixas, desenhos), `folha.ts` cuida das
+páginas, tabelas, barras e gráficos, e `documentos.ts` tem o extrato e o relatório. O arquivo sai pelo menu de
+compartilhar. No computador, o PDF continua sendo o da impressão do navegador.
+
 ## No iPhone
 
 O site em `docs/` é o mesmo `index.html` com o manifest, os ícones, o service worker e a marca
@@ -98,7 +133,7 @@ iPhone), liga o **modo aparelho** (`src/db/aparelho.ts`):
   `navigator.share` na hora (o iOS só abre o menu logo depois de um toque). O nome leva a data.
 - **Importar** (e criar outra planilha) pergunta antes e guarda a planilha substituída como "anterior", que dá
   para restaurar em Configurações › Senha e arquivo.
-- O Excel e o CSV também saem pelo menu de compartilhar.
+- O Excel, o CSV e os PDFs também saem pelo menu de compartilhar.
 
 O service worker (`iphone/sw.js`) guarda o app para abrir sem internet. A versão dele leva um resumo do
 `index.html`, então cada build novo vira uma versão nova: o iPhone baixa em segundo plano e o Tena avisa.

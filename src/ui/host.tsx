@@ -2,7 +2,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { AlertTriangle, Lock } from 'lucide-react';
 import { Modal } from './kit';
-import { avisosAtuais, dialogoAtual, fecharDialogo, ouvirAvisos, ouvirDialogos, type PedidoDialogo } from './servicos';
+import { avisosAtuais, dialogoAtual, dispensarAviso, fecharDialogo, ouvirAvisos, ouvirDialogos, type PedidoDialogo } from './servicos';
 
 export function DialogHost() {
   const atual = useSyncExternalStore(ouvirDialogos, dialogoAtual);
@@ -79,6 +79,7 @@ function Dialogo({ d }: { d: PedidoDialogo }) {
     <Modal
       titulo={<span className="row"><Lock size={18} />{d.titulo}</span>}
       onClose={() => fechar(null)}
+      semRascunho
       fecharNoFundo={false}
       rodape={
         <>
@@ -142,7 +143,8 @@ export function Toasts() {
   return (
     <div className="toasts" aria-live="polite">
       {lista.map((a) => (
-        <div key={a.id} className={`toast ${a.tipo === 'erro' ? 'erro' : ''}`}>
+        // Um toque dispensa o aviso; o botão também (senão "Desfazer" ficaria ali para desfazer mais uma vez).
+        <div key={a.id} className={`toast ${a.tipo === 'erro' ? 'erro' : ''}`} onClick={() => dispensarAviso(a.id)}>
           <span>{a.texto}</span>
           {a.acao && <button onClick={a.acao.fn}>{a.acao.rotulo}</button>}
         </div>

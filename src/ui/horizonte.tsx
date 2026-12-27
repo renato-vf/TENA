@@ -4,6 +4,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { PontoDia } from '../db/calc';
 import { fmtBRL, fmtDayMonth, weekday } from '../lib/format';
+import { escalaDaLetra, larguraTexto } from './charts';
 import { semMovimento, useValorAnimado } from './kit';
 
 /** A abertura (número contando e linha se desenhando) acontece uma vez por sessão. */
@@ -94,9 +95,10 @@ export function Horizonte(props: { pontos: PontoDia[]; fimMes: string; minimo: {
     return () => ro.disconnect();
   }, []);
 
-  const H = 176;
-  const topo = 70;
-  const fundo = H - 30;
+  const k = escalaDaLetra();
+  const H = Math.round(176 * (0.45 + 0.55 * k));
+  const topo = 70 * k;
+  const fundo = H - 30 * k;
   const { pontos } = props;
   const n = pontos.length;
   const vals = pontos.map((p) => p.saldo);
@@ -115,11 +117,28 @@ export function Horizonte(props: { pontos: PontoDia[]; fimMes: string; minimo: {
   const iMin = props.minimo ? pontos.findIndex((p) => p.data === props.minimo!.data) : -1;
   const zero = lo < 0 && hi > 0 ? Y(0) : null;
   const ultimo = pontos[n - 1];
-  const M = props.margem ?? 34; // rótulos alinhados com o texto do painel
+  const M = props.margem ?? (W < 560 ? 24 * k : 34); // rótulos alinhados com o texto do painel
   const xm = iMin >= 0 ? X(iMin) : 0;
   const ym = iMin >= 0 ? Y(vals[iMin]) : 0;
   const minEsq = xm > W * 0.7;
   const xmTexto = Math.min(Math.max(xm + (minEsq ? -14 : 14), M), W - M);
+
+  // Rótulos que se encostariam não aparecem juntos: o menor saldo e as pontas têm preferência.
+  const temVirada = iFim > 0 && iFim < n - 1;
+  const xFim = temVirada ? X(iFim) : 0;
+  const rFim = fmtDayMonth(props.fimMes);
+  const rUltimo = fmtDayMonth(ultimo.data);
+  const fimCabe = temVirada && xFim - larguraTexto(rFim, 13, 550) / 2 > M + larguraTexto('hoje', 13, 550) + 12 && xFim + larguraTexto(rFim, 13, 550) / 2 < W - M - larguraTexto(rUltimo, 13, 550) - 12;
+  const rMin = iMin >= 0 ? `${compacto(vals[iMin])} em ${fmtDayMonth(pontos[iMin].data)}` : '';
+  const largMin = Math.max(larguraTexto('menor saldo do mês', 13, 550), larguraTexto(rMin, 13, 650));
+  const minDe = minEsq ? xmTexto - largMin : xmTexto;
+  const viradaCabe = temVirada && xFim + 8 + larguraTexto('virada do mês', 13, 550) < W - 8;
+  const yVirada = topo - 14 * k;
+  // O rótulo do menor saldo fica acima da linha em toda a largura dele (o saldo pode subir logo depois).
+  const linhaSob = Math.min(...ys.filter((_, i) => xs[i] >= minDe - 12 && xs[i] <= minDe + largMin + 16), ym);
+  const yMin = Math.max(14 * k, Math.min(ym - 50 * k, linhaSob - 32 * k));
+  const viradaBate = iMin >= 0 && xFim + 8 < minDe + largMin + 8 && xFim + 8 + larguraTexto('virada do mês', 13, 550) > minDe - 8 && yVirada > yMin - 26 * k && yVirada < yMin + 32 * k;
+  const linhaBate = iMin >= 0 && xFim > minDe - 6 && xFim < minDe + largMin + 6;
 
   // Passar o mouse ou arrastar o dedo: mostra o saldo daquele dia.
   const indice = (clientX: number) => {
@@ -169,16 +188,16 @@ export function Horizonte(props: { pontos: PontoDia[]; fimMes: string; minimo: {
           )}
           <path className="hz-area" d={area} fill={`url(#hza${id})`} />
           <path className="hz-linha" d={linha} pathLength={1} />
-          {iFim > 0 && iFim < n - 1 && (
+          {temVirada && (
             <g className="hz-fim">
-              <line x1={X(iFim)} x2={X(iFim)} y1={topo - 26} y2={H} />
-              <text x={X(iFim) + 8} y={topo - 14}>virada do mês</text>
+              <line x1={xFim} x2={xFim} y1={linhaBate ? Math.max(topo - 26 * k, yMin + 24 * k) : topo - 26 * k} y2={xFim < M + larguraTexto('hoje', 13, 550) + 8 ? H - 26 * k : H} />
+              {viradaCabe && !viradaBate && <text x={xFim + 8} y={yVirada}>virada do mês</text>}
             </g>
           )}
           <g className="hz-rotulos">
             <text x={M} y={H - 10}>hoje</text>
-            {iFim > 0 && iFim < n - 1 && <text x={X(iFim)} y={H - 10} textAnchor="middle">{fmtDayMonth(props.fimMes)}</text>}
-            <text x={W - M} y={H - 10} textAnchor="end">{fmtDayMonth(ultimo.data)}</text>
+            {fimCabe && <text x={xFim} y={H - 10} textAnchor="middle">{rFim}</text>}
+            <text x={W - M} y={H - 10} textAnchor="end">{rUltimo}</text>
           </g>
           {f !== null && (
             <g className="hz-cursor">
@@ -188,12 +207,12 @@ export function Horizonte(props: { pontos: PontoDia[]; fimMes: string; minimo: {
           )}
           {iMin >= 0 && (
             <g className="hz-min">
-              <line className="hz-min-haste" x1={xm} x2={xm} y1={ym - 8} y2={ym - 30} />
+              <line className="hz-min-haste" x1={xm} x2={xm} y1={ym - 8} y2={ym - 30 * k} />
               <circle className="hz-halo" cx={xm} cy={ym} r={13} />
               <circle cx={xm} cy={ym} r={5.5} />
-              <text x={xmTexto} y={ym - 50} textAnchor={minEsq ? 'end' : 'start'}>
+              <text x={xmTexto} y={yMin} textAnchor={minEsq ? 'end' : 'start'}>
                 <tspan className="hz-min-titulo">menor saldo do mês</tspan>
-                <tspan x={xmTexto} dy="1.3em">{compacto(vals[iMin])} em {fmtDayMonth(pontos[iMin].data)}</tspan>
+                <tspan x={xmTexto} dy="1.3em">{rMin}</tspan>
               </text>
             </g>
           )}

@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   BarChart3, CalendarDays, CheckCircle2, CreditCard, Home, Landmark, LayoutList, LifeBuoy, Plus, Receipt, Repeat, Target, Trash2, Wallet,
-  ArrowDownCircle, ArrowUpCircle, Sparkles,
+  ArrowDownCircle, ArrowUpCircle, LayoutGrid, MoveRight, Sparkles,
 } from 'lucide-react';
 import { store, useStore } from '../db/store';
 import { categoriaPorNome, contas, criarLancamento, salvarConta, secoes } from '../db/ops';
@@ -17,6 +17,9 @@ import type { TipoFinanciamento } from '../db/types';
 import { Field, Modal, MoneyInput } from '../ui/kit';
 import { MarcaT } from '../ui/marca';
 import { toast } from '../ui/servicos';
+import { ehCelular, useCelular } from '../ui/celular';
+import { esquecerDaTela, useDaTela } from '../ui/voltar';
+import { MODO_APARELHO, NESTE } from '../db/aparelho';
 import { addMonths, currentYm, dateInMonth, fmtBRL, fmtDate, monthShort, todayISO, ymOf } from '../lib/format';
 
 export const PASSOS = [
@@ -117,7 +120,7 @@ function Explica({ icone, titulo, children }: { icone: ReactNode; titulo: string
       <span className="tut-icone">{icone}</span>
       <div className="col" style={{ gap: '0.25rem' }}>
         <h3 style={{ margin: 0 }}>{titulo}</h3>
-        <div className="small muted" style={{ lineHeight: 1.55 }}>{children}</div>
+        <div className="tut-texto muted">{children}</div>
       </div>
     </div>
   );
@@ -126,11 +129,12 @@ function Explica({ icone, titulo, children }: { icone: ReactNode; titulo: string
 /** Lista de linhas (descrição, valor, dia) com sugestões em um clique. */
 function ListaFixas(props: { linhas: Linha[]; setLinhas: (l: Linha[]) => void; sugestoes: string[]; rotuloValor: string }) {
   const { linhas, setLinhas } = props;
+  const celular = useCelular();
   const usadas = new Set(linhas.map((l) => l.descricao));
   const mudar = (chave: number, ch: Partial<Linha>) => setLinhas(linhas.map((l) => (l.chave === chave ? { ...l, ...ch } : l)));
   return (
     <div className="col" style={{ gap: '0.5rem' }}>
-      <div className="row wrap" style={{ gap: '0.375rem' }}>
+      <div className="row wrap tut-sugestoes" style={{ gap: '0.375rem' }}>
         {props.sugestoes.filter((s) => !usadas.has(s)).map((s) => (
           <button key={s} type="button" className="chip-add" onClick={() => setLinhas([...linhas.filter((l) => l.descricao || l.valor), novaLinha(s)])}>
             <Plus size={13} />{s}
@@ -142,11 +146,11 @@ function ListaFixas(props: { linhas: Linha[]; setLinhas: (l: Linha[]) => void; s
         {linhas.map((l) => (
           <div key={l.chave} className="tut-linha">
             <input className="input" value={l.descricao} placeholder="Descrição" aria-label="Descrição" onChange={(e) => mudar(l.chave, { descricao: e.target.value })} />
-            <MoneyInput value={l.valor} onChange={(v) => mudar(l.chave, { valor: v })} ariaLabel={`Valor de ${l.descricao || 'item'}`} />
+            <MoneyInput value={l.valor} onChange={(v) => mudar(l.chave, { valor: v })} ariaLabel={`Valor de ${l.descricao || 'item'}`} placeholder={celular ? 'R$ 0,00' : undefined} />
             <select className="input" value={l.dia} onChange={(e) => mudar(l.chave, { dia: Number(e.target.value) })} aria-label={`Dia de ${l.descricao || 'item'}`}>
-              {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}
+              {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{celular ? `Dia ${d}` : d}</option>)}
             </select>
-            <button type="button" className="icon-btn sm" aria-label="Remover linha" onClick={() => setLinhas(linhas.filter((x) => x.chave !== l.chave))}><Trash2 size={15} /></button>
+            <button type="button" className="icon-btn sm" aria-label={`Remover ${l.descricao || 'linha'}`} onClick={() => setLinhas(linhas.filter((x) => x.chave !== l.chave))}><Trash2 size={15} /></button>
           </div>
         ))}
       </div>
@@ -164,16 +168,16 @@ function PassoInicio() {
   return (
     <div className="col" style={{ gap: '1rem' }}>
       <div className="tut-hero">
-        <MarcaT size={54} />
+        <span className="tut-hero-marca" aria-hidden="true"><MarcaT size={54} /></span>
         <div>
           <h2 style={{ margin: 0 }}>{dono ? `Vamos começar, ${dono.split(' ')[0]}!` : 'Vamos deixar sua planilha pronta'}</h2>
           <p className="muted" style={{ margin: '0.25rem 0 0' }}>Leva uns 5 minutos. Cada passo explica para que serve, e você preenche ali mesmo.</p>
         </div>
       </div>
       <div className="tut-ideias">
-        <div><ArrowDownCircle size={20} className="pos" /><b>Tudo o que entra e sai</b><span className="small muted">As contas que se repetem aparecem sozinhas em todos os meses.</span></div>
-        <div><Wallet size={20} /><b>Quanto dá para gastar</b><span className="small muted">O Tena olha o mês inteiro e diz quanto sobra sem a conta ficar negativa.</span></div>
-        <div><CreditCard size={20} /><b>Cartões e parcelas</b><span className="small muted">Cada compra cai na fatura certa, e a fatura entra no mês do vencimento.</span></div>
+        <div><ArrowDownCircle size={20} className="pos" /><span className="col tut-ideia-txt" style={{ gap: '0.25rem' }}><b>Tudo o que entra e sai</b><span className="small muted">As contas que se repetem aparecem sozinhas em todos os meses.</span></span></div>
+        <div><Wallet size={20} /><span className="col tut-ideia-txt" style={{ gap: '0.25rem' }}><b>Quanto dá para gastar</b><span className="small muted">O Tena olha o mês inteiro e diz quanto sobra sem a conta ficar negativa.</span></span></div>
+        <div><CreditCard size={20} /><span className="col tut-ideia-txt" style={{ gap: '0.25rem' }}><b>Cartões e parcelas</b><span className="small muted">Cada compra cai na fatura certa, e a fatura entra no mês do vencimento.</span></span></div>
       </div>
       <p className="small muted" style={{ margin: 0 }}>Pode pular qualquer passo. Dá para voltar depois pelo Início ou em <b>Como usar</b>.</p>
     </div>
@@ -183,7 +187,7 @@ function PassoInicio() {
 function PassoContas({ registrar }: { registrar: Registrar }) {
   const existentes = contas();
   const inicio = (store.meta('data_inicio') || todayISO()) > todayISO() ? store.meta('data_inicio') : todayISO();
-  const [linhas, setLinhas] = useState(existentes.map((c) => ({ id: c.id as number | undefined, nome: c.nome, tipo: c.tipo, saldo: c.saldo_inicial as number | null, data: c.data_inicial, cor: c.cor })));
+  const [linhas, setLinhas] = useDaTela('tut-contas', () => existentes.map((c) => ({ id: c.id as number | undefined, nome: c.nome, tipo: c.tipo, saldo: c.saldo_inicial as number | null, data: c.data_inicial, cor: c.cor })));
   useEffect(() => registrar(() => {
     for (const l of linhas) {
       if (!l.nome.trim()) continue;
@@ -191,6 +195,7 @@ function PassoContas({ registrar }: { registrar: Registrar }) {
       if (antes && antes.nome === l.nome && antes.tipo === l.tipo && antes.saldo_inicial === (l.saldo ?? 0)) continue;
       salvarConta({ id: l.id, nome: l.nome, tipo: l.tipo, saldo_inicial: l.saldo ?? 0, data_inicial: l.data, cor: l.cor });
     }
+    esquecerDaTela('tut-contas');
     return true;
   }));
   return (
@@ -212,7 +217,7 @@ function PassoContas({ registrar }: { registrar: Registrar }) {
               <option value="investimento">Investimento</option>
             </select>
             <div className="col" style={{ gap: 0 }}>
-              <MoneyInput value={l.saldo} ariaLabel={`Saldo de ${l.nome || 'conta'}`} onChange={(v) => setLinhas(linhas.map((x, k) => (k === i ? { ...x, saldo: v } : x)))} />
+              <MoneyInput value={l.saldo} ariaLabel={`Saldo de ${l.nome || 'conta'}`} placeholder="Saldo" onChange={(v) => setLinhas(linhas.map((x, k) => (k === i ? { ...x, saldo: v } : x)))} />
               <span className="tiny muted">em {fmtDate(l.data)}</span>
             </div>
             <span />
@@ -229,10 +234,11 @@ function PassoContas({ registrar }: { registrar: Registrar }) {
 
 function PassoLinhas({ registrar, tipo }: { registrar: Registrar; tipo: 'entrada' | 'saida' }) {
   const entrada = tipo === 'entrada';
-  const [linhas, setLinhas] = useState<Linha[]>(() => (entrada ? [novaLinha(sugestoesEntradas()[0], 5)] : []));
+  const [linhas, setLinhas] = useDaTela<Linha[]>(`tut-${tipo}`, () => (entrada ? [novaLinha(sugestoesEntradas()[0], 5)] : []));
   useEffect(() => registrar(() => {
     const validas = linhas.filter((l) => l.descricao.trim() && l.valor && l.valor > 0);
     for (const l of validas) criarFixa(l.descricao.trim(), l.valor!, l.dia, tipo, CATEGORIAS_SUGERIDAS[l.descricao.trim()] ?? []);
+    esquecerDaTela(`tut-${tipo}`);
     return true;
   }));
   const hoje = todayISO();
@@ -245,7 +251,7 @@ function PassoLinhas({ registrar, tipo }: { registrar: Registrar; tipo: 'entrada
         </Explica>
       ) : (
         <Explica icone={<ArrowUpCircle size={22} />} titulo="As contas que chegam todo mês">
-          Clique nas sugestões e preencha o valor e o dia do vencimento. Para contas que variam (luz, água), use a média: dá para ajustar cada mês
+          {ehCelular() ? 'Toque' : 'Clique'} nas sugestões e preencha o valor e o dia do vencimento. Para contas que variam (luz, água), use a média: dá para ajustar cada mês
           depois. Streaming e compras no cartão ficam para o próximo passo.
         </Explica>
       )}
@@ -259,11 +265,11 @@ function PassoLinhas({ registrar, tipo }: { registrar: Registrar; tipo: 'entrada
 
 function PassoCartoes({ registrar }: { registrar: Registrar }) {
   const ja = cartoes();
-  const [nome, setNome] = useState('');
-  const [fech, setFech] = useState(3);
-  const [venc, setVenc] = useState(10);
-  const [limite, setLimite] = useState<number | null>(null);
-  const [fatura, setFatura] = useState<number | null>(null);
+  const [nome, setNome] = useDaTela('tut-cc-nome', '');
+  const [fech, setFech] = useDaTela('tut-cc-fech', 3);
+  const [venc, setVenc] = useDaTela('tut-cc-venc', 10);
+  const [limite, setLimite] = useDaTela<number | null>('tut-cc-lim', null);
+  const [fatura, setFatura] = useDaTela<number | null>('tut-cc-fat', null);
   const hoje = todayISO();
   const proximaAPagar = (c: { fechamento: number; vencimento: number }) => {
     const atual = faturaDaCompra(c, hoje);
@@ -321,14 +327,14 @@ function PassoCartoes({ registrar }: { registrar: Registrar }) {
 }
 
 function PassoFinanciamentos({ registrar }: { registrar: Registrar }) {
-  const [nome, setNome] = useState('');
-  const [tipo, setTipo] = useState<TipoFinanciamento>('veiculo');
-  const [parcela, setParcela] = useState<number | null>(null);
-  const [total, setTotal] = useState(48);
-  const [pagas, setPagas] = useState(0);
-  const [proxima, setProxima] = useState(dateInMonth(addMonths(currentYm(), 1), 10));
-  const [real, setReal] = useState<number | null>(null);
-  const [criados, setCriados] = useState<string[]>([]);
+  const [nome, setNome] = useDaTela('tut-fi-nome', '');
+  const [tipo, setTipo] = useDaTela<TipoFinanciamento>('tut-fi-tipo', 'veiculo');
+  const [parcela, setParcela] = useDaTela<number | null>('tut-fi-parc', null);
+  const [total, setTotal] = useDaTela('tut-fi-total', 48);
+  const [pagas, setPagas] = useDaTela('tut-fi-pagas', 0);
+  const [proxima, setProxima] = useDaTela('tut-fi-prox', dateInMonth(addMonths(currentYm(), 1), 10));
+  const [real, setReal] = useDaTela<number | null>('tut-fi-real', null);
+  const [criados, setCriados] = useDaTela<string[]>('tut-fi-criados', []);
   const adicionar = (): boolean => {
     if (!nome.trim() && !parcela) return true;
     if (!nome.trim() || !parcela || pagas >= total) {
@@ -378,8 +384,8 @@ function PassoFinanciamentos({ registrar }: { registrar: Registrar }) {
 function PassoReserva({ registrar }: { registrar: Registrar }) {
   const custo = custoMensalMedio();
   const jaTem = metas().some((m) => m.reserva);
-  const [meses, setMeses] = useState(store.meta('modelo') === 'autonomo' ? 12 : 6);
-  const [inicial, setInicial] = useState<number | null>(saldoGuardadoEmContas() || null);
+  const [meses, setMeses] = useDaTela('tut-re-meses', store.meta('modelo') === 'autonomo' ? 12 : 6);
+  const [inicial, setInicial] = useDaTela<number | null>('tut-re-ini', () => saldoGuardadoEmContas() || null);
   const alvo = custo * meses;
   const sugestao = Math.max(0, Math.ceil((alvo - (inicial ?? 0)) / 24 / 1000) * 1000);
   const [mensal, setMensal] = useState<number | null>(sugestao || null);
@@ -398,7 +404,7 @@ function PassoReserva({ registrar }: { registrar: Registrar }) {
       {jaTem ? (
         <div className="alerta info small"><CheckCircle2 size={16} /><span>Você já tem uma reserva de emergência na aba Metas.</span></div>
       ) : !custo ? (
-        <div className="alerta small"><LifeBuoy size={16} /><span>Lance as contas fixas no passo anterior para o Tena calcular o seu custo de vida. Ou crie a reserva depois, na aba <b>Metas</b>.</span></div>
+        <div className="alerta small"><LifeBuoy size={16} /><span>Lance as contas fixas (passo 4) para o Tena calcular o seu custo de vida. Ou crie a reserva depois, na aba <b>Metas</b>.</span></div>
       ) : (
         <>
           <p style={{ margin: 0 }}>Pelo que você lançou, um mês custa cerca de <b>{fmtBRL(custo)}</b>.</p>
@@ -447,12 +453,18 @@ function PassoFim() {
           <p className="muted" style={{ margin: '0.25rem 0 0' }}>Com o que você lançou, este é o seu mês:</p>
         </div>
       </div>
-      <div className="grid grid-3">
+      <div className="grid grid-3 tut-resumo">
         <div className="kpi card"><span className="label">Previsto para o fim do mês</span><span className="value num">{fmtBRL(r.fim)}</span></div>
         <div className="kpi card destaque"><span className="label">Livre para gastar</span><span className="value num">{fmtBRL(Math.max(0, livre.livre))}</span>
           <span className="hint">{livre.livre > 0 ? `≈ ${fmtBRL(livre.porDia)} por dia` : 'sem folga neste mês'}</span></div>
         <div className="kpi card"><span className="label">Contas lançadas</span><span className="value num">{Number(store.value("SELECT count(*) FROM lancamentos WHERE competencia = ? AND status <> 'cancelado'", [ym]))}</span><span className="hint">neste mês</span></div>
       </div>
+      {ehCelular() && (
+        <div className="tut-gestos">
+          <div><span className="tut-mapa-ic"><LayoutGrid size={18} /></span><div><b>Menu</b><span className="small muted">O botão de baixo abre todas as telas e as ações da planilha. O <b>+</b> ao lado lança de qualquer lugar.</span></div></div>
+          <div><span className="tut-mapa-ic"><MoveRight size={18} /></span><div><b>Voltar</b><span className="small muted">Arraste da borda esquerda para o meio, como nos outros apps.</span></div></div>
+        </div>
+      )}
       <div>
         <b>Onde fica cada coisa</b>
         <div className="tut-mapa">
@@ -461,7 +473,11 @@ function PassoFim() {
       </div>
       <div className="alerta info small">
         <CheckCircle2 size={16} />
-        <span>No dia a dia: quando pagar uma conta, toque no círculo ao lado dela. Salve com <b>Ctrl+S</b>; no Chrome e no Edge, depois disso o Tena salva sozinho.</span>
+        {MODO_APARELHO ? (
+          <span>No dia a dia: quando pagar uma conta, toque no círculo ao lado dela. A planilha é salva sozinha, {NESTE}. De vez em quando, use <b>Menu › Enviar cópia</b> para guardar uma cópia fora daqui.</span>
+        ) : (
+          <span>No dia a dia: quando pagar uma conta, {ehCelular() ? 'toque' : 'clique'} no círculo ao lado dela. {ehCelular() ? <>Para salvar, use <b>Menu › Salvar</b>.</> : <>Salve com <b>Ctrl+S</b>; no Chrome e no Edge, depois disso o Tena salva sozinho.</>}</span>
+        )}
       </div>
     </div>
   );
@@ -481,7 +497,13 @@ export function Tutorial(props: { inicial?: PassoId; onClose: () => void }) {
     if (store.meta('tutorial') !== 'concluido') definirTutorial('andamento');
   }, []);
 
-  const ir = (n: number) => setI(Math.max(0, Math.min(PASSOS.length - 1, n)));
+  const celular = useCelular();
+  const [volta, setVolta] = useState(false); // para que lado o passo desliza
+  const ir = (n: number) => {
+    const novo = Math.max(0, Math.min(PASSOS.length - 1, n));
+    setVolta(novo < i);
+    setI(novo);
+  };
   const continuar = () => {
     const ok = salvarPasso.current ? salvarPasso.current() : true;
     if (!ok) return;
@@ -491,7 +513,7 @@ export function Tutorial(props: { inicial?: PassoId; onClose: () => void }) {
   const concluir = async (salvarAgora: boolean) => {
     definirTutorial('concluido');
     props.onClose();
-    if (salvarAgora && !store.file.handle && !store.file.isExample) await salvar();
+    if (salvarAgora && !store.file.handle && !store.file.isExample && !MODO_APARELHO) await salvar();
   };
   const sair = () => {
     toast('O tutorial fica no Início para você continuar quando quiser.');
@@ -500,31 +522,39 @@ export function Tutorial(props: { inicial?: PassoId; onClose: () => void }) {
 
   return (
     <Modal
-      titulo={<span className="row" style={{ gap: '0.5rem' }}>Primeiros passos <span className="tag">{i + 1} de {PASSOS.length}</span></span>}
+      titulo={celular
+        ? <span className="tut-titulo"><span className="small muted">Primeiros passos, {i + 1} de {PASSOS.length}</span>{passo.titulo}</span>
+        : <span className="row" style={{ gap: '0.5rem' }}>Primeiros passos <span className="tag">{i + 1} de {PASSOS.length}</span></span>}
       onClose={passo.id === 'fim' ? () => void concluir(false) : sair}
       largo
+      className="alta"
       fecharNoFundo={false}
+      passo={passo.id}
+      rascunho={passo.id}
+      voltarPasso={i > 0 ? () => ir(i - 1) : undefined}
       rodape={
         <>
-          {i > 0 && passo.id !== 'fim' && <button className="btn" onClick={() => ir(i - 1)}>Voltar</button>}
+          {i > 0 && passo.id !== 'fim' && <button className="btn sem-celular" onClick={() => ir(i - 1)}>Voltar</button>}
           <span className="spacer" />
           {passo.id === 'inicio' && <button className="btn ghost" onClick={sair}>Agora não</button>}
-          {passo.id !== 'inicio' && passo.id !== 'fim' && <button className="btn ghost" onClick={() => ir(i + 1)}>Pular este passo</button>}
+          {passo.id !== 'inicio' && passo.id !== 'fim' && <button className="btn ghost" onClick={() => ir(i + 1)}>{celular ? 'Pular' : 'Pular este passo'}</button>}
           {passo.id === 'inicio' && <button className="btn primary" onClick={() => ir(1)}>Começar</button>}
           {passo.id !== 'inicio' && passo.id !== 'fim' && <button className="btn primary" onClick={continuar}>Salvar e continuar</button>}
-          {passo.id === 'fim' && <button className="btn primary" onClick={() => void concluir(true)}>{!store.file.handle && !store.file.isExample ? 'Salvar a planilha e começar' : 'Começar a usar'}</button>}
+          {passo.id === 'fim' && <button className="btn primary" onClick={() => void concluir(true)}>{!store.file.handle && !store.file.isExample && !MODO_APARELHO ? 'Salvar a planilha e começar' : 'Começar a usar'}</button>}
         </>
       }
     >
-      <div className="tut-trilha" aria-label="Passos do tutorial">
+      {celular ? (
+        <div className="passos" aria-hidden="true">{PASSOS.map((p, k) => <span key={p.id} className={k <= i ? 'on' : ''} />)}</div>
+      ) : <div className="tut-trilha" aria-label="Passos do tutorial">
         {PASSOS.map((p, k) => (
           <button key={p.id} type="button" className={`${k === i ? 'atual' : ''} ${tutorialFeitos().has(p.id) ? 'feito' : ''}`} onClick={() => ir(k)} title={p.titulo}>
             <span className="tut-bola">{tutorialFeitos().has(p.id) ? '✓' : k + 1}</span>
             <span className="tut-nome">{p.titulo}</span>
           </button>
         ))}
-      </div>
-      <div className="tut-corpo">
+      </div>}
+      <div className={`tut-corpo passo-corpo ${volta ? 'volta' : 'avanca'}`} key={passo.id}>
         {passo.id === 'inicio' && <PassoInicio />}
         {passo.id === 'contas' && <PassoContas registrar={registrar} />}
         {passo.id === 'entradas' && <PassoLinhas key="e" registrar={registrar} tipo="entrada" />}

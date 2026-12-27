@@ -33,6 +33,13 @@ const tema = '<meta name="theme-color" content="#02505b" />';
 if (!html.includes(tema)) throw new Error('theme-color do index.html mudou: atualize scripts/iphone.mjs');
 html = html.replace(tema, `${tema}\n    ${cabecalho}`);
 
+// Enquanto o app carrega, o ícone no meio da tela (é o que aparece também enquanto a planilha guardada abre).
+const vazio = '<div id="root"></div>';
+if (!html.includes(vazio)) throw new Error('#root do index.html mudou: atualize scripts/iphone.mjs');
+const marca = readFileSync(join(raiz, 'src', 'ui', 'marca.tsx'), 'utf8');
+const traco = (nome) => marca.match(new RegExp(`export const ${nome} = '([^']+)'`))[1];
+html = html.replace(vazio, `<div id="root"><div class="abertura" aria-hidden="true"><svg width="84" height="84" viewBox="0 0 64 64"><defs><linearGradient id="ab-f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#015359"/><stop offset="1" stop-color="#01394c"/></linearGradient><linearGradient id="ab-v" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4fe07a"/><stop offset="1" stop-color="#72ea86"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#ab-f)"/><path d="${traco('FOLHA')}" fill="url(#ab-v)"/><path d="${traco('HASTE')}" fill="#fff"/></svg></div></div>`);
+
 const resumo = createHash('sha256').update(html).digest('hex').slice(0, 12);
 const sw = readFileSync(join(raiz, 'iphone', 'sw.js'), 'utf8').replace('__VERSAO__', `${versaoApp}-${resumo}`);
 

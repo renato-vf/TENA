@@ -2,14 +2,14 @@
 e confere que as janelas cabem inteiras acima do teclado."""
 import re, sys
 from playwright.sync_api import sync_playwright
+from base import APP, CHROME, SAIDA
 
 falhas = []
 def check(n, c, i=''):
     print(('OK   ' if c else 'FALHA') + ' ' + n + (f'  [{i}]' if i else ''))
     if not c: falhas.append(n)
 
-URL = '' + (__import__('pathlib').Path(__file__).resolve().parents[1] / 'dist' / 'index.html').as_uri() + ''
-SAIDA = sys.argv[1] if len(sys.argv) > 1 else str(__import__('pathlib').Path(__file__).resolve().parent / 'saida')
+URL = APP
 # Área visível falsa, controlada pelo teste: no iPhone o teclado encolhe só a área visível.
 FALSO_VV = r"""(() => {
   const t = new EventTarget();
@@ -37,7 +37,7 @@ def caixa(pg, sel):
     return pg.evaluate("s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.top, r.bottom]; }", sel)
 
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     logs = []
     ctx = b.new_context(locale='pt-BR', viewport={'width': 390, 'height': 664}, device_scale_factor=2, is_mobile=True, has_touch=True, reduced_motion='reduce')
     ctx.add_init_script(FALSO_VV)
@@ -88,7 +88,7 @@ with sync_playwright() as p:
 
     # ---- Novo lançamento numa planilha com dados
     pg.evaluate("async () => { await window.__tena.file.abrirExemplo(); }"); pg.wait_for_timeout(1200)
-    pg.locator('.novo-rapido').tap(); pg.wait_for_timeout(500)
+    pg.locator('.doca-novo').tap(); pg.wait_for_timeout(500)
     pg.locator('#ld-desc').tap(); pg.evaluate(f"() => window.__vv.set({{ height: {H} }})"); pg.wait_for_timeout(250)
     check('Descrição mostra "seguinte" no teclado', pg.evaluate("() => document.getElementById('ld-desc').getAttribute('enterkeyhint')") == 'next')
     pg.keyboard.type('Padaria'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
@@ -109,13 +109,13 @@ with sync_playwright() as p:
     # ---- barra de baixo some enquanto se digita
     pg.evaluate("() => window.dispatchEvent(new CustomEvent('tena:ir', { detail: 'mes' }))"); pg.wait_for_timeout(800)
     pg.locator('.mes-grade .w-valor .cell-edit').first.tap(); pg.wait_for_timeout(200)
-    vis = pg.evaluate("() => getComputedStyle(document.querySelector('.sidebar')).visibility")
-    check('barra de baixo some enquanto se digita', vis == 'hidden', vis)
+    vis = pg.evaluate("() => getComputedStyle(document.querySelector('.doca')).visibility")
+    check('botões de baixo somem enquanto se digita', vis == 'hidden', vis)
     fs = pg.evaluate("() => parseFloat(getComputedStyle(document.activeElement).fontSize)")
     check('edição na tabela com letra de 16px (sem zoom)', fs >= 16, fs)
     pg.keyboard.press('Escape'); pg.evaluate("() => document.activeElement?.blur()"); pg.wait_for_timeout(450)
-    vis = pg.evaluate("() => getComputedStyle(document.querySelector('.sidebar')).visibility")
-    check('barra de baixo volta depois', vis == 'visible', vis)
+    vis = pg.evaluate("() => getComputedStyle(document.querySelector('.doca')).visibility")
+    check('botões de baixo voltam depois', vis == 'visible', vis)
 
     # ---- busca rápida com teclado
     pg.evaluate("() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))"); pg.wait_for_timeout(400)

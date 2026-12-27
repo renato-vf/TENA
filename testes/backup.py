@@ -1,4 +1,5 @@
 from playwright.sync_api import sync_playwright
+from base import APP, CHROME, SAIDA
 falhas = []
 def check(nome, cond, info=''):
     print(('OK   ' if cond else 'FALHA') + ' ' + nome + (f'  [{info}]' if info else ''))
@@ -21,13 +22,13 @@ FAKE = r"""
 })();
 """
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     ctx = b.new_context(viewport={'width': 1300, 'height': 900}, locale='pt-BR')
     ctx.add_init_script(FAKE)
     pg = ctx.new_page()
     logs = []
     pg.on('pageerror', lambda e: logs.append(f'PAGEERROR: {e}'))
-    pg.goto('' + (__import__('pathlib').Path(__file__).resolve().parents[1] / 'dist' / 'index.html').as_uri() + ''); pg.wait_for_timeout(900)
+    pg.goto(APP); pg.wait_for_timeout(900)
     r = pg.evaluate("""async () => {
       const t = window.__tena;
       await t.file.criarNovo({ nome: 'Backup Teste', dono: '', modelo: 'pessoal', inicio: '2026-12-01', contaNome: 'Conta', saldoInicial: 100000, fonte: 'normal', modo: 'completo' });
@@ -62,12 +63,12 @@ with sync_playwright() as p:
     pg.locator('.sidebar .nav-item', has_text='Mês').first.click(); pg.wait_for_timeout(200)
     pg.locator('.sidebar .nav-item', has_text='Início').first.click(); pg.wait_for_timeout(600)
     check('lembrete de cópia aparece no Início', pg.locator('text=não tem uma cópia de segurança').count() == 1)
-    pg.screenshot(path=str(__import__('pathlib').Path(__file__).with_name('saida') / 'backup_inicio.png'))
+    pg.screenshot(path=f'{SAIDA}/backup_inicio.png')
     pg.get_by_role('button', name='Fazer cópia', exact=True).click(); pg.wait_for_timeout(600)
     check('fazer cópia pelo lembrete some com o aviso', pg.locator('text=não tem uma cópia de segurança').count() == 0)
     pg.locator('.sidebar .nav-item', has_text='Configurações').first.click(); pg.wait_for_timeout(300)
     pg.get_by_role('tab', name='Senha e arquivo').click(); pg.wait_for_timeout(500)
-    pg.screenshot(path=str(__import__('pathlib').Path(__file__).with_name('saida') / 'backup_config.png'), full_page=True)
+    pg.screenshot(path=f'{SAIDA}/backup_config.png', full_page=True)
     check('painel de cópias mostra pasta e versões', pg.locator('text=Backups do Tena').count() >= 1 and pg.get_by_role('button', name='Restaurar').count() >= 2)
     print('\n'.join(logs) or 'sem erros no console')
     print('RESULTADO:', 'TUDO OK' if not falhas else f'{len(falhas)} FALHA(S): ' + ', '.join(falhas))

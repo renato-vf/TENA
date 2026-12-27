@@ -3,7 +3,7 @@
 // Tudo salva sozinho, na hora (sem botões "Salvar" espalhados).
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  ArrowDown, ArrowDownLeft, ArrowUp, ArrowUpRight, Gauge, Landmark, Lock, Palette, Pencil, Plus, Rows3, Scale, Settings2, ShieldCheck, Tags, Trash2, Unlock,
+  ArrowDown, ArrowDownLeft, ArrowUp, ArrowUpRight, ChevronRight, Gauge, Landmark, Lock, Palette, Pencil, Plus, Rows3, Scale, Settings2, ShieldCheck, Tags, Trash2, Unlock,
 } from 'lucide-react';
 import { store, useStore } from '../db/store';
 import {
@@ -16,8 +16,11 @@ import { MODO_APARELHO, NESTE, type NoAparelho } from '../db/aparelho';
 import { cryptoDisponivel } from '../db/crypto';
 import type { Categoria, Conta, Secao, Tipo } from '../db/types';
 import { CopiasSeguranca } from './Copias';
-import { CampoTexto, ColorPicker, CORES, Field, Grupo, Linha, Modal, Money, MoneyInput, SeloSalvo, Seg, Switch, useSalvo } from '../ui/kit';
+import { CampoTexto, ColorPicker, CORES, EscolhaDaLetra, Field, Grupo, Linha, Modal, Money, MoneyInput, SeloSalvo, Seg, Switch, useSalvo } from '../ui/kit';
 import { NOMES_CORES } from '../ui/cores';
+import { useCelular } from '../ui/celular';
+import { antesDeEntrar, useDaTela, useVoltar } from '../ui/voltar';
+import { VERSAO } from '../lib/versao';
 import { confirmar, escolher, pedirEnvio, pedirSenha, toast } from '../ui/servicos';
 import { currentYm, fmtBRL, fmtDate, fmtTime, plural, todayISO } from '../lib/format';
 
@@ -34,13 +37,80 @@ const ABAS: { id: Aba; rotulo: string; icone: ReactNode }[] = [
   { id: 'seguranca', rotulo: 'Senha e arquivo', icone: <ShieldCheck size={16} /> },
 ];
 
+/** Celular: a lista das partes, como nos Ajustes do iPhone; cada uma abre na própria tela. */
+function ListaDeAjustes({ abrir }: { abrir: (a: Aba) => void }) {
+  const conta = (sql: string) => Number(store.value(sql)) || 0;
+  const letra = { normal: 'normal', grande: 'grande', enorme: 'muito grande' }[store.meta('fonte')] ?? 'normal';
+  const tema = { sistema: 'Automático', claro: 'Claro', escuro: 'Escuro' }[store.meta('tema')] ?? 'Automático';
+  const margem = Number(store.meta('margem')) || 0;
+  const agora: Record<Aba, string> = {
+    geral: store.meta('nome'),
+    aparencia: `${tema}, letra ${letra}`,
+    secoes: plural(secoes().length, 'seção', 'seções'),
+    categorias: plural(conta('SELECT count(*) FROM categorias'), 'categoria', 'categorias'),
+    contas: plural(contas().length, 'conta', 'contas'),
+    gastar: margem ? `Margem de ${fmtBRL(margem)}` : 'Sem margem',
+    seguranca: store.crypto ? 'Com senha' : 'Sem senha',
+  };
+  const grupos: Aba[][] = [['geral', 'aparencia'], ['secoes', 'categorias', 'contas', 'gastar'], ['seguranca']];
+  return (
+    <div className="ajustes cfg-lista">
+      {grupos.map((g) => (
+        <div className="grupo-corpo" key={g[0]}>
+          {g.map((id) => {
+            const a = ABAS.find((x) => x.id === id)!;
+            return (
+              <button key={id} className="cfg-item" onClick={() => abrir(id)}>
+                <span className="cfg-item-ic">{a.icone}</span>
+                <span className="cfg-item-txt">
+                  <b>{a.rotulo}</b>
+                  <span className="ellipsis">{agora[id]}</span>
+                </span>
+                <ChevronRight size={18} aria-hidden />
+              </button>
+            );
+          })}
+        </div>
+      ))}
+      <p className="cfg-versao">Tena, versão {VERSAO}</p>
+    </div>
+  );
+}
+
 export function ConfigScreen() {
   useStore();
-  const [aba, setAbaEstado] = useState<Aba>(ultimaAba);
+  const celular = useCelular();
+  const [escolhida, setEscolhida] = useDaTela<Aba | null>('cfg-aba', celular ? null : ultimaAba);
+  const aba = escolhida ?? (celular ? null : ultimaAba);
   const setAba = (a: Aba) => {
     ultimaAba = a;
-    setAbaEstado(a);
+    setEscolhida(a);
   };
+  useVoltar(celular && aba !== null, () => setEscolhida(null));
+  const painel = aba && (
+    <div className="ajustes" role={celular ? undefined : 'tabpanel'} id="cfg-painel" aria-labelledby={celular ? undefined : `cfg-aba-${aba}`} key={aba}>
+      {aba === 'geral' && <Geral />}
+      {aba === 'aparencia' && <Aparencia />}
+      {aba === 'secoes' && <Secoes />}
+      {aba === 'categorias' && <Categorias />}
+      {aba === 'contas' && <Contas />}
+      {aba === 'gastar' && <Gastar />}
+      {aba === 'seguranca' && <Seguranca />}
+    </div>
+  );
+  if (celular) {
+    return (
+      <div className="content config" key={aba ?? 'lista'}>
+        <div className="page-head">
+          <div>
+            <h1>{aba ? ABAS.find((a) => a.id === aba)!.rotulo : 'Configurações'}</h1>
+            {!aba && <p className="sub">Tudo salva sozinho, na hora em que você muda.</p>}
+          </div>
+        </div>
+        {painel || <ListaDeAjustes abrir={(a) => { antesDeEntrar(); setAba(a); }} />}
+      </div>
+    );
+  }
   return (
     <div className="content config">
       <div className="page-head">
@@ -84,15 +154,7 @@ export function ConfigScreen() {
           </button>
         ))}
       </div>
-      <div className="ajustes" role="tabpanel" id="cfg-painel" aria-labelledby={`cfg-aba-${aba}`} key={aba}>
-        {aba === 'geral' && <Geral />}
-        {aba === 'aparencia' && <Aparencia />}
-        {aba === 'secoes' && <Secoes />}
-        {aba === 'categorias' && <Categorias />}
-        {aba === 'contas' && <Contas />}
-        {aba === 'gastar' && <Gastar />}
-        {aba === 'seguranca' && <Seguranca />}
-      </div>
+      {painel}
     </div>
   );
 }
@@ -123,6 +185,7 @@ function Geral() {
 }
 
 function Aparencia() {
+  const celular = useCelular();
   const pref = (k: string) => store.meta(k);
   const set = (k: string, v: string) => setPreferencias({ [k]: v });
   const destaque = (pref('destaque') || CORES[0]).toLowerCase();
@@ -132,11 +195,11 @@ function Aparencia() {
         <Linha rotulo="Tema" dica="Automático acompanha o modo claro ou escuro do aparelho.">
           <Seg value={pref('tema')} onChange={(v) => set('tema', v)} options={[{ value: 'sistema', label: 'Automático' }, { value: 'claro', label: 'Claro' }, { value: 'escuro', label: 'Escuro' }]} />
         </Linha>
-        <Linha rotulo="Cor de destaque" dica={<><b>{NOMES_CORES[destaque] ?? `Cor personalizada (${destaque})`}</b>. Muda os botões, a barra do lado, o painel do Início, os gráficos e o fundo.</>} empilhar>
+        <Linha rotulo="Cor de destaque" dica={<><b>{NOMES_CORES[destaque] ?? `Cor personalizada (${destaque})`}</b>. Muda os botões, {celular ? 'o menu, o painel do Início e os gráficos' : 'a barra do lado, o painel do Início, os gráficos e o fundo'}.</>} empilhar>
           <ColorPicker rotulo="Cor de destaque" livre value={destaque} onChange={(c) => setPreferencias({ destaque: c, destaque_escolhido: '1' })} />
         </Linha>
         <Linha rotulo="Tamanho da letra" dica="Letra maior ajuda quem enxerga com dificuldade.">
-          <Seg value={pref('fonte')} onChange={(v) => set('fonte', v)} options={[{ value: 'normal', label: 'Normal' }, { value: 'grande', label: 'Grande' }, { value: 'enorme', label: 'Muito grande' }]} />
+          <EscolhaDaLetra value={pref('fonte')} onChange={(v) => set('fonte', v)} />
         </Linha>
       </Grupo>
       <Grupo titulo="Jeito de usar">
@@ -151,7 +214,13 @@ function Aparencia() {
   );
 }
 
-function SecaoDialog({ secao, onClose }: { secao: Partial<Secao>; onClose: () => void }) {
+/** No celular, remover fica dentro da janela de edição (tocar na linha abre), e as listas ficam sem uma fileira de ícones. */
+function BotaoRemover({ fn }: { fn?: () => void }) {
+  if (!fn) return null;
+  return <button className="btn ghost" onClick={fn}><Trash2 size={16} />Remover</button>;
+}
+
+function SecaoDialog({ secao, onClose, onRemover }: { secao: Partial<Secao>; onClose: () => void; onRemover?: () => void }) {
   const [nome, setNome] = useState(secao.nome ?? '');
   const [tipo, setTipo] = useState<Tipo>(secao.tipo ?? 'saida');
   const [cor, setCor] = useState(secao.cor ?? CORES[0]);
@@ -160,7 +229,7 @@ function SecaoDialog({ secao, onClose }: { secao: Partial<Secao>; onClose: () =>
     <Modal
       titulo={secao.id ? 'Editar seção' : 'Nova seção'}
       onClose={onClose}
-      rodape={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" onClick={() => { if (!nome.trim()) return; salvarSecao({ id: secao.id, nome, tipo, cor }); onClose(); }}>Salvar</button></>}
+      rodape={<><BotaoRemover fn={onRemover} /><button className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" onClick={() => { if (!nome.trim()) return; salvarSecao({ id: secao.id, nome, tipo, cor }); onClose(); }}>Salvar</button></>}
     >
       <Field label="Nome" htmlFor="sd-nome"><input id="sd-nome" className="input" autoFocus value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Cartões, Casa, Carro, Investimentos" /></Field>
       <Field label="Tipo" hint={usada ? 'Esta seção já tem lançamentos; mudar o tipo inverte o sinal deles.' : undefined}>
@@ -178,6 +247,7 @@ const SECAO_SISTEMA: Record<string, string> = {
 };
 
 function Secoes() {
+  const celular = useCelular();
   const [editar, setEditar] = useState<Partial<Secao> | null>(null);
   const lista = secoes();
   const qtd = new Map(
@@ -196,7 +266,7 @@ function Secoes() {
     }
     const destino = await escolher<number>({
       titulo: `Remover "${s.nome}"`,
-      mensagem: `Ela tem ${uso} lançamento(s) e repetições. Para qual seção eles vão?`,
+      mensagem: `Ela tem ${plural(uso, 'lançamento', 'lançamentos')}. Para qual seção eles vão?`,
       opcoes: destinos.map((d) => ({ valor: d.id, rotulo: d.nome })),
     });
     if (destino) excluirSecao(s.id, destino);
@@ -204,7 +274,7 @@ function Secoes() {
   return (
     <>
       <Grupo
-        titulo="Seções do mês"
+        titulo={celular ? undefined : 'Seções do mês'}
         descricao="São os blocos da tela do mês, como as tabelas de uma planilha. A ordem daqui é a ordem na tela."
         acao={<button className="btn sm" onClick={() => setEditar({})}><Plus size={15} /> Nova seção</button>}
       >
@@ -218,32 +288,38 @@ function Secoes() {
                   <span className="lista-aj-nome">{s.nome}</span>
                   <span className="lista-aj-meta">
                     {s.tipo === 'entrada' ? <ArrowDownLeft size={14} className="pos" aria-hidden /> : <ArrowUpRight size={14} className="neg" aria-hidden />}
-                    {s.tipo === 'entrada' ? 'Dinheiro que entra' : 'Dinheiro que sai'}
+                    {celular ? (s.tipo === 'entrada' ? 'Entra' : 'Sai') : s.tipo === 'entrada' ? 'Dinheiro que entra' : 'Dinheiro que sai'}
                     {' · '}
-                    {s.sistema ? `automática: ${SECAO_SISTEMA[s.sistema] ?? 'usada pelo Tena'}` : n ? plural(n, 'lançamento', 'lançamentos') : 'vazia'}
+                    {s.sistema ? (celular ? 'automática' : `automática: ${SECAO_SISTEMA[s.sistema] ?? 'usada pelo Tena'}`) : n ? plural(n, 'lançamento', 'lançamentos') : 'vazia'}
                   </span>
                 </button>
                 <div className="lista-aj-acoes">
-                  <button className="icon-btn sm" disabled={i === 0} onClick={() => moverSecao(s.id, -1)} aria-label={`Subir ${s.nome}`} title="Subir"><ArrowUp size={15} /></button>
-                  <button className="icon-btn sm" disabled={i === lista.length - 1} onClick={() => moverSecao(s.id, 1)} aria-label={`Descer ${s.nome}`} title="Descer"><ArrowDown size={15} /></button>
-                  <button className="icon-btn sm" onClick={() => setEditar(s)} aria-label={`Editar ${s.nome}`} title="Editar"><Pencil size={15} /></button>
-                  {s.sistema ? (
+                  <button className="icon-btn sm" disabled={i === 0} onClick={() => moverSecao(s.id, -1)} aria-label={`Subir ${s.nome}`} title="Subir"><ArrowUp size={celular ? 19 : 15} /></button>
+                  <button className="icon-btn sm" disabled={i === lista.length - 1} onClick={() => moverSecao(s.id, 1)} aria-label={`Descer ${s.nome}`} title="Descer"><ArrowDown size={celular ? 19 : 15} /></button>
+                  {!celular && <button className="icon-btn sm" onClick={() => setEditar(s)} aria-label={`Editar ${s.nome}`} title="Editar"><Pencil size={15} /></button>}
+                  {!celular && (s.sistema ? (
                     <span className="icon-btn sm fantasma" aria-hidden />
                   ) : (
                     <button className="icon-btn sm perigo" onClick={() => remover(s)} aria-label={`Remover ${s.nome}`} title="Remover"><Trash2 size={15} /></button>
-                  )}
+                  ))}
                 </div>
               </li>
             );
           })}
         </ul>
       </Grupo>
-      {editar && <SecaoDialog secao={editar} onClose={() => setEditar(null)} />}
+      {editar && (
+        <SecaoDialog
+          secao={editar}
+          onClose={() => setEditar(null)}
+          onRemover={celular && editar.id && !editar.sistema ? () => { setEditar(null); void remover(editar as Secao); } : undefined}
+        />
+      )}
     </>
   );
 }
 
-function CategoriaDialog({ cat, onClose }: { cat: Partial<Categoria>; onClose: () => void }) {
+function CategoriaDialog({ cat, onClose, onRemover }: { cat: Partial<Categoria>; onClose: () => void; onRemover?: () => void }) {
   const [nome, setNome] = useState(cat.nome ?? '');
   const [tipo, setTipo] = useState<Tipo>(cat.tipo ?? 'saida');
   const [cor, setCor] = useState(cat.cor ?? CORES[0]);
@@ -253,7 +329,7 @@ function CategoriaDialog({ cat, onClose }: { cat: Partial<Categoria>; onClose: (
     <Modal
       titulo={cat.id ? 'Editar categoria' : 'Nova categoria'}
       onClose={onClose}
-      rodape={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" onClick={() => { if (!nome.trim()) return; salvarCategoria({ id: cat.id, nome, tipo, cor, icone: icone.trim().slice(0, 4), limite_mensal: tipo === 'saida' && limite ? limite : null }); onClose(); }}>Salvar</button></>}
+      rodape={<><BotaoRemover fn={onRemover} /><button className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" onClick={() => { if (!nome.trim()) return; salvarCategoria({ id: cat.id, nome, tipo, cor, icone: icone.trim().slice(0, 4), limite_mensal: tipo === 'saida' && limite ? limite : null }); onClose(); }}>Salvar</button></>}
     >
       <div className="form-grid">
         <Field label="Nome" htmlFor="cd-nome"><input id="cd-nome" className="input" autoFocus value={nome} onChange={(e) => setNome(e.target.value)} /></Field>
@@ -271,6 +347,7 @@ function CategoriaDialog({ cat, onClose }: { cat: Partial<Categoria>; onClose: (
 }
 
 function Categorias() {
+  const celular = useCelular();
   const [editar, setEditar] = useState<Partial<Categoria> | null>(null);
   const lista = store.all<Categoria>('SELECT * FROM categorias ORDER BY tipo, ordem, nome');
   const gastos = new Map(gastosPorCategoria(currentYm()).map((g) => [g.id, g]));
@@ -308,10 +385,12 @@ function Categorias() {
                   </span>
                 )}
               </button>
-              <div className="lista-aj-acoes">
-                <button className="icon-btn sm" onClick={() => setEditar(c)} aria-label={`Editar ${c.nome}`} title="Editar"><Pencil size={15} /></button>
-                <button className="icon-btn sm perigo" onClick={() => void remover(c)} aria-label={`Remover ${c.nome}`} title="Remover"><Trash2 size={15} /></button>
-              </div>
+              {celular ? <ChevronRight size={18} className="lista-aj-seta" aria-hidden /> : (
+                <div className="lista-aj-acoes">
+                  <button className="icon-btn sm" onClick={() => setEditar(c)} aria-label={`Editar ${c.nome}`} title="Editar"><Pencil size={15} /></button>
+                  <button className="icon-btn sm perigo" onClick={() => void remover(c)} aria-label={`Remover ${c.nome}`} title="Remover"><Trash2 size={15} /></button>
+                </div>
+              )}
             </li>
           );
         })}
@@ -325,12 +404,18 @@ function Categorias() {
         {grupo('saida', 'Saídas', 'Para onde vai o dinheiro. Dê um limite por mês às que quiser controlar.')}
         {grupo('entrada', 'Entradas', 'De onde vem o dinheiro.')}
       </div>
-      {editar && <CategoriaDialog cat={editar} onClose={() => setEditar(null)} />}
+      {editar && (
+        <CategoriaDialog
+          cat={editar}
+          onClose={() => setEditar(null)}
+          onRemover={celular && editar.id ? () => { setEditar(null); void remover(editar as Categoria); } : undefined}
+        />
+      )}
     </>
   );
 }
 
-function ContaDialog({ conta, onClose }: { conta: Partial<Conta>; onClose: () => void }) {
+function ContaDialog({ conta, onClose, onRemover }: { conta: Partial<Conta>; onClose: () => void; onRemover?: () => void }) {
   const [nome, setNome] = useState(conta.nome ?? '');
   const [tipo, setTipo] = useState(conta.tipo ?? 'corrente');
   const [saldo, setSaldo] = useState<number | null>(conta.saldo_inicial ?? 0);
@@ -340,7 +425,7 @@ function ContaDialog({ conta, onClose }: { conta: Partial<Conta>; onClose: () =>
     <Modal
       titulo={conta.id ? 'Editar conta' : 'Nova conta'}
       onClose={onClose}
-      rodape={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" onClick={() => { if (!nome.trim()) return; salvarConta({ id: conta.id, nome, tipo, saldo_inicial: saldo ?? 0, data_inicial: data, cor }); onClose(); }}>Salvar</button></>}
+      rodape={<><BotaoRemover fn={onRemover} /><button className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" onClick={() => { if (!nome.trim()) return; salvarConta({ id: conta.id, nome, tipo, saldo_inicial: saldo ?? 0, data_inicial: data, cor }); onClose(); }}>Salvar</button></>}
     >
       <div className="form-grid">
         <Field label="Nome" htmlFor="ct-nome"><input id="ct-nome" className="input" autoFocus value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Nubank, Carteira" /></Field>
@@ -403,6 +488,7 @@ const TIPO_CONTA: Record<string, string> = {
 };
 
 function Contas() {
+  const celular = useCelular();
   const [editar, setEditar] = useState<Partial<Conta> | null>(null);
   const [conferir, setConferir] = useState<Conta | null>(null);
   const lista = contas(true);
@@ -415,7 +501,7 @@ function Contas() {
     const outras = lista.filter((x) => x.id !== c.id && x.ativa);
     const r = await escolher<string>({
       titulo: `Remover "${c.nome}"`,
-      mensagem: `Ela tem ${uso} lançamento(s).`,
+      mensagem: `Ela tem ${plural(uso, 'lançamento', 'lançamentos')}.`,
       opcoes: [
         { valor: 'arquivar', rotulo: c.ativa ? 'Arquivar' : 'Reativar', descricao: c.ativa ? 'Some das telas e do saldo, mas o histórico fica guardado.' : 'Volta a contar no saldo.' },
         ...outras.map((o) => ({ valor: String(o.id), rotulo: `Mover lançamentos para ${o.nome} e apagar`, perigo: true })),
@@ -427,7 +513,7 @@ function Contas() {
   return (
     <>
       <Grupo
-        titulo="Contas"
+        titulo={celular ? undefined : 'Contas'}
         descricao="Cada conta começa com um saldo numa data. Daí em diante, o saldo segue o que você marca como pago e recebido."
         acao={<button className="btn sm" onClick={() => setEditar({})}><Plus size={15} /> Nova conta</button>}
       >
@@ -440,22 +526,28 @@ function Contas() {
                 <button className="lista-aj-info" onClick={() => setEditar(c)} title="Editar a conta">
                   <span className="lista-aj-nome">{c.nome}{!c.ativa && <span className="tag">arquivada</span>}</span>
                   <span className="lista-aj-meta">
-                    {TIPO_CONTA[c.tipo] ?? 'Conta'} · começou com {fmtBRL(c.saldo_inicial)} em {fmtDate(c.data_inicial)}
+                    {TIPO_CONTA[c.tipo] ?? 'Conta'} · começou com <span style={{ whiteSpace: 'nowrap' }}>{fmtBRL(c.saldo_inicial)}</span> em {fmtDate(c.data_inicial)}
                     {fora && c.ativa ? ' · fica fora do "quanto posso gastar"' : ''}
                   </span>
                 </button>
                 <span className="lista-aj-valor"><Money v={saldoHoje(c.id)} /><small>hoje</small></span>
                 <div className="lista-aj-acoes">
                   {c.ativa ? <button className="btn sm" onClick={() => setConferir(c)} title="Comparar com o app do banco e acertar a diferença"><Scale size={14} />Conferir</button> : null}
-                  <button className="icon-btn sm" onClick={() => setEditar(c)} aria-label={`Editar ${c.nome}`} title="Editar"><Pencil size={15} /></button>
-                  <button className="icon-btn sm perigo" onClick={() => void remover(c)} aria-label={`Remover ${c.nome}`} title="Remover ou arquivar"><Trash2 size={15} /></button>
+                  {!celular && <button className="icon-btn sm" onClick={() => setEditar(c)} aria-label={`Editar ${c.nome}`} title="Editar"><Pencil size={15} /></button>}
+                  {!celular && <button className="icon-btn sm perigo" onClick={() => void remover(c)} aria-label={`Remover ${c.nome}`} title="Remover ou arquivar"><Trash2 size={15} /></button>}
                 </div>
               </li>
             );
           })}
         </ul>
       </Grupo>
-      {editar && <ContaDialog conta={editar} onClose={() => setEditar(null)} />}
+      {editar && (
+        <ContaDialog
+          conta={editar}
+          onClose={() => setEditar(null)}
+          onRemover={celular && editar.id ? () => { setEditar(null); void remover(editar as Conta); } : undefined}
+        />
+      )}
       {conferir && <ConferirSaldo conta={conferir} onClose={() => setConferir(null)} />}
     </>
   );

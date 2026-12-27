@@ -1,21 +1,22 @@
 import json, base64
 from playwright.sync_api import sync_playwright
-codigos = open(str(__import__('pathlib').Path(__file__).with_name('codigos.txt'))).read().split('\n')
+from base import ANTIGO, APP, CHROME, CODIGOS, SAIDA
+codigos = open(CODIGOS).read().split('\n')
 falhas = []
 def check(nome, cond, info=''):
     print(('OK   ' if cond else 'FALHA') + ' ' + nome + (f'  [{info}]' if info else ''))
     if not cond: falhas.append(nome)
 
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     # --- arquivo da versão 1 (Compasso), guardado ao lado deste teste ---
-    v1 = base64.b64encode(__import__('pathlib').Path(__file__).with_name('antigo.compasso').read_bytes()).decode()
+    v1 = base64.b64encode(open(ANTIGO, 'rb').read()).decode()
 
     pg = b.new_page(viewport={'width': 1400, 'height': 900})
     logs = []
     pg.on('console', lambda m: logs.append(f'{m.type}: {m.text}') if m.type in ('error',) else None)
     pg.on('pageerror', lambda e: logs.append(f'PAGEERROR: {e}'))
-    pg.goto('' + (__import__('pathlib').Path(__file__).resolve().parents[1] / 'dist' / 'index.html').as_uri() + ''); pg.wait_for_timeout(900)
+    pg.goto(APP); pg.wait_for_timeout(900)
 
     r = pg.evaluate("""async (b64) => {
       const t = window.__tena;
@@ -162,8 +163,7 @@ with sync_playwright() as p:
     with zipfile.ZipFile(io.BytesIO(xbytes)) as z:
         partes = z.namelist()
     check('Excel do ano é um .xlsx válido, com as planilhas dentro', 'xl/workbook.xml' in partes and any(x.startswith('xl/worksheets/') for x in partes), len(partes))
-    saida = __import__('pathlib').Path(__file__).with_name('saida'); saida.mkdir(exist_ok=True)
-    (saida / 'teste_2027.xlsx').write_bytes(xbytes)
+    open(f'{SAIDA}/teste_2027.xlsx', 'wb').write(xbytes)
     print('\n'.join(logs) or 'sem erros no console')
     print('RESULTADO:', 'TUDO OK' if not falhas else f'{len(falhas)} FALHA(S): ' + ', '.join(falhas))
     b.close()

@@ -3,13 +3,14 @@ enquanto está aberto aqui. O Tena tem de perceber, recarregar sozinho quando n�
 por gravar e perguntar quando os dois lados mudaram — nunca gravar por cima calado."""
 import re, sys
 from playwright.sync_api import sync_playwright
+from base import APP, CHROME
 
 falhas = []
 def check(n, c, i=''):
     print(('OK   ' if c else 'FALHA') + ' ' + n + (f'  [{i}]' if i else ''))
     if not c: falhas.append(n)
 
-URL = '' + (__import__('pathlib').Path(__file__).resolve().parents[1] / 'dist' / 'index.html').as_uri() + ''
+URL = APP
 # Disco falso: cada arquivo guarda os bytes e a hora da última gravação (como um disco de verdade).
 FAKE = r"""
 (() => {
@@ -41,7 +42,7 @@ OUTRO = r"""async ([nome, novoNome, quando]) => {
 }"""
 
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     ctx = b.new_context(viewport={'width': 1300, 'height': 900}, locale='pt-BR', reduced_motion='reduce')
     ctx.add_init_script(FAKE)
     pg = ctx.new_page()

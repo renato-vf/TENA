@@ -3,13 +3,14 @@ depois de cada tipo de mudança: criar, pagar, editar, excluir, desfazer, refaze
 erro no meio de uma alteração, contas novas/arquivadas, salvar e anos de lançamentos."""
 import sys
 from playwright.sync_api import sync_playwright
+from base import APP, CHROME
 
 falhas = []
 def check(n, c, i=''):
     print(('OK   ' if c else 'FALHA') + ' ' + n + (f'  [{i}]' if i else ''))
     if not c: falhas.append(n)
 
-URL = (__import__('pathlib').Path(__file__).resolve().parents[1] / 'dist' / 'index.html').as_uri()
+URL = APP
 
 # Conta de referência: as mesmas consultas da versão anterior, uma por dia, sem nada guardado.
 REFERENCIA = r"""() => {
@@ -57,7 +58,7 @@ def confere(pg, nome):
     check(f'{nome}: {r["n"]} saldos iguais à conta feita do zero', not r['erros'], '; '.join(r['erros']))
 
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 1440, 'height': 900}, locale='pt-BR', reduced_motion='reduce')
     erros_pagina = []
     pg.on('pageerror', lambda e: erros_pagina.append(str(e)))

@@ -1,10 +1,11 @@
 import re
 from playwright.sync_api import sync_playwright
+from base import APP, CHROME
 falhas = []
 def check(n, c, i=''):
     print(('OK   ' if c else 'FALHA') + ' ' + n + (f'  [{i}]' if i else ''))
     if not c: falhas.append(n)
-URL = '' + (__import__('pathlib').Path(__file__).resolve().parents[1] / 'dist' / 'index.html').as_uri() + ''
+URL = APP
 AUDITA = r"""() => {
   const lum = (r,g,b) => { const f = c => { c/=255; return c <= 0.03928 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4); }; return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b); };
   const parse = s => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r:p[0], g:p[1], b:p[2], a: p.length > 3 ? p[3] : 1 }; };
@@ -25,7 +26,7 @@ AUDITA = r"""() => {
   return { pequenos: pequenos.slice(0, 5), np: pequenos.length, baixos: baixos.slice(0, 5), nb: baixos.length };
 }"""
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     logs = []
     def pagina(**kw):
         pg = b.new_page(locale='pt-BR', **kw)

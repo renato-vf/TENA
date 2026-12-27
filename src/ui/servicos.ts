@@ -90,14 +90,19 @@ export function avisosAtuais(): Aviso[] {
   return avisos;
 }
 
-export function avisar_(texto: string, tipo: Aviso['tipo'] = 'ok', acao?: Aviso['acao'], duracao?: number) {
+/** Tira um aviso da tela antes da hora (a pessoa tocou nele ou usou o botão dele). */
+export function dispensarAviso(id: number) {
+  if (!avisos.some((a) => a.id === id)) return;
+  avisos = avisos.filter((a) => a.id !== id);
+  ouvintesAvisos.forEach((f) => f());
+}
+
+export function avisar_(texto: string, tipo: Aviso['tipo'] = 'ok', acao?: Aviso['acao'], duracao?: number): number {
   const id = seq++;
   avisos = [...avisos.slice(-2), { id, texto, tipo, acao }];
   ouvintesAvisos.forEach((f) => f());
-  setTimeout(() => {
-    avisos = avisos.filter((a) => a.id !== id);
-    ouvintesAvisos.forEach((f) => f());
-  }, duracao ?? (acao ? 6000 : 3200));
+  setTimeout(() => dispensarAviso(id), duracao ?? (acao ? 6000 : 3200));
+  return id;
 }
 
 export { avisar_ as toast };

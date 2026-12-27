@@ -6,12 +6,12 @@ const num = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFr
 
 export function fmtBRL(cents: number | null | undefined): string {
   if (cents === null || cents === undefined || Number.isNaN(cents)) return '—';
-  return brl.format(cents / 100).replace(/ /g, ' ');
+  return brl.format(cents / 100 || 0).replace(/ /g, ' ');
 }
 
 export function fmtNum(cents: number | null | undefined): string {
   if (cents === null || cents === undefined || Number.isNaN(cents)) return '';
-  return num.format(cents / 100);
+  return num.format(cents / 100 || 0);
 }
 
 /** Converte o que a pessoa digitou ("1.234,56", "1234.5", "R$ 80") em centavos. */

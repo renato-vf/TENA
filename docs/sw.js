@@ -1,7 +1,7 @@
 // Tena: guarda o app no aparelho para ele abrir sem internet.
 // A versão abaixo muda a cada versão nova do Tena; o iPhone percebe a mudança, baixa a versão
 // nova em segundo plano e ela passa a abrir na próxima vez.
-const VERSAO = '5.3.0-0e96b3774cd1';
+const VERSAO = '5.4.0-942d3f20f8ce';
 const CACHE = `tena-${VERSAO}`;
 const ARQUIVOS = ['./', './manifest.webmanifest', './icones/icone-180.png', './icones/icone-192.png', './icones/icone-512.png', './icones/icone-512-maskable.png'];
 

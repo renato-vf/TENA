@@ -1,19 +1,24 @@
 // Extrato do mês: como estão as finanças, quanto ainda dá para gastar, o saldo
 // dia a dia e a lista em ordem de data, como num extrato de banco. Imprime em PDF.
-import { Printer, Info, Wallet } from 'lucide-react';
+import { FileText, Printer, Info, Wallet } from 'lucide-react';
 import { store, useStore } from '../db/store';
-import { extratoDoMes, gastosPorCategoria, livreParaGastar, resumoMes, serieDiaria } from '../db/calc';
+import { extratoDoMes, gastosPorCategoria, livreParaGastar, paraQueFalta, resumoMes, semDados, serieDiaria } from '../db/calc';
 import { GraficoSaldoDiario } from '../ui/charts';
 import { Money, Progress, Semaforo } from '../ui/kit';
 import { MesNav } from './Mes';
-import { dayOf, fmtBRL, fmtDate, fmtDayMonth, lastDay, monthLabel, plural, todayISO, weekday } from '../lib/format';
+import { dayOf, fmtBRL, fmtDate, fmtDayMonth, lastDay, monthLabel, monthName, plural, todayISO, weekday } from '../lib/format';
 import { Info as InfoPop } from '../ui/pop';
+import { useCelular } from '../ui/celular';
+import { enviarPdf, montaPdf } from '../ui/pdf';
+import { pdfExtrato } from '../pdf/documentos';
 
 export function ExtratoScreen(props: { ym: string; setYm: (ym: string) => void }) {
   useStore();
+  const celular = useCelular();
   const { ym } = props;
   const r = resumoMes(ym);
   const livre = livreParaGastar(ym);
+  const nada = semDados(livre);
   const pontos = serieDiaria(ym, { soDisponivel: true });
   const linhas = extratoDoMes(ym);
   const categorias = gastosPorCategoria(ym);
@@ -22,6 +27,7 @@ export function ExtratoScreen(props: { ym: string; setYm: (ym: string) => void }
   const totalEntradas = movimentos.filter((l) => l.valor > 0).reduce((s, l) => s + l.valor, 0);
   const totalSaidas = movimentos.filter((l) => l.valor < 0).reduce((s, l) => s - l.valor, 0);
   const dono = store.meta('dono');
+  const pdf = () => (montaPdf() ? enviarPdf(() => pdfExtrato(ym)) : window.print());
   const maxCat = Math.max(1, ...categorias.map((c) => Math.max(c.comprometido, c.limite ?? 0)));
 
   return (
@@ -29,14 +35,16 @@ export function ExtratoScreen(props: { ym: string; setYm: (ym: string) => void }
       <div className="page-head no-print">
         <MesNav ym={ym} setYm={props.setYm} />
         <span className="spacer" />
-        <button className="btn" onClick={() => window.print()} title="Imprimir ou salvar em PDF">
-          <Printer size={16} /> Imprimir / PDF
-        </button>
+        {!celular && (
+          <button className="btn" onClick={pdf} title="Imprimir ou salvar em PDF">
+            <Printer size={16} /> Imprimir / PDF
+          </button>
+        )}
       </div>
 
       <div className="extrato-head">
         <div>
-          <h1>Extrato de {monthLabel(ym).toLowerCase()}</h1>
+          <h1 data-titulo={`Extrato de ${monthName(ym).toLowerCase()}`}>Extrato de {monthLabel(ym).toLowerCase()}</h1>
           <p className="muted">
             {store.meta('nome')}
             {dono ? ` · ${dono}` : ''} · gerado em {fmtDate(hoje)}
@@ -84,23 +92,23 @@ export function ExtratoScreen(props: { ym: string; setYm: (ym: string) => void }
                   </p>
                 </InfoPop>
               </span>
-              <span className={`livre-num num ${livre.livre <= 0 ? 'neg' : ''}`}>{fmtBRL(Math.max(0, livre.livre))}</span>
+              <span className={`livre-num num ${livre.livre <= 0 && !nada ? 'neg' : ''}`}>{fmtBRL(Math.max(0, livre.livre))}</span>
               <span className="row wrap">
-                <Semaforo livre={livre.livre} porDia={livre.porDia} />
+                {!nada && <Semaforo livre={livre.livre} porDia={livre.porDia} />}
                 {livre.livre > 0 && <span className="muted">≈ <b>{fmtBRL(livre.porDia)}</b> por dia nos {livre.dias} dias que faltam</span>}
               </span>
             </div>
-            {livre.minimo && (
+            {livre.minimo && !nada && (
               <p className="livre-minimo">
                 Menor saldo previsto: <b className={`num ${livre.minimo.saldo < 0 ? 'neg' : ''}`}>{fmtBRL(livre.minimo.saldo)}</b>, no dia {dayOf(livre.minimo.data)} ({weekday(livre.minimo.data)}).
-                {livre.livre <= 0 && <span className="neg"> Faltam {fmtBRL(-livre.livre)}: segure os gastos extras ou antecipe uma entrada.</span>}
+                {livre.livre < 0 && <span className="neg"> Faltam {fmtBRL(-livre.livre)}{livre.margem ? ` ${paraQueFalta(livre)}` : ''}: segure os gastos extras ou antecipe uma entrada.</span>}
               </p>
             )}
           </div>
         </div>
       )}
 
-      <div className="card">
+      {!nada && <div className="card">
         <div className="card-head">
           <h3 className="grow">Saldo dia a dia{livre.contasFora.length ? <span className="small muted"> · sem {livre.contasFora.join(', ')}</span> : null}</h3>
           <div className="legenda">
@@ -112,12 +120,13 @@ export function ExtratoScreen(props: { ym: string; setYm: (ym: string) => void }
         <div className="card-pad">
           <GraficoSaldoDiario pontos={pontos} hoje={hoje} margem={livre.margem || undefined} />
         </div>
-      </div>
+      </div>}
 
       <div className="card">
         <div className="card-head">
           <h3 className="grow">Movimentação</h3>
           <span className="small muted">{plural(movimentos.length, 'lançamento', 'lançamentos')}</span>
+          {celular && <button className="btn sm ghost no-print" onClick={pdf} aria-label="Extrato em PDF"><FileText size={15} />PDF</button>}
         </div>
         {linhas.length ? (
           <div className="tabela-scroll">
@@ -136,7 +145,7 @@ export function ExtratoScreen(props: { ym: string; setYm: (ym: string) => void }
               <tbody>
                 <tr>
                   <td className="num muted">{fmtDayMonth(`${ym}-01`)}</td>
-                  <td className="muted">Saldo no início do mês</td>
+                  <td className="muted">{celular ? 'Saldo no dia 1º' : 'Saldo no início do mês'}</td>
                   <td className="sem-impressao" />
                   <td />
                   <td />
@@ -154,12 +163,17 @@ export function ExtratoScreen(props: { ym: string; setYm: (ym: string) => void }
                     <td><span className="tag">saldo informado</span></td>
                   </tr>
                 ) : (
-                  <tr key={`${l.id}-${l.situacao}`} className={`linha-saldo ${l.situacao !== 'pago' ? 'previsto' : ''}`}>
+                  <tr key={`${l.id}-${l.situacao}`} className={`linha-saldo ${l.situacao !== 'pago' ? 'previsto' : 'feito'}`}>
                     <td className="num">{fmtDayMonth(l.data)}</td>
                     <td>
                       {l.descricao}
-                      {l.parcela && <span className="tag" style={{ marginLeft: 6 }}>{l.parcela}</span>}
-                      {l.categoria && <span className="small faint"> · {l.categoriaIcone} {l.categoria}</span>}
+                      {l.parcela && !celular && <span className="tag" style={{ marginLeft: 6 }}>{l.parcela}</span>}
+                      {(l.categoria || (celular && l.parcela)) && (
+                        <span className="small faint">{celular ? '' : ' · '}{l.categoria && `${l.categoriaIcone ?? ''} ${l.categoria}`}{celular && l.parcela ? `${l.categoria ? ' · ' : ''}${l.parcela}` : ''}</span>
+                      )}
+                      {celular && l.situacao !== 'pago' && (
+                        <span className={`small ${l.situacao === 'atrasado' ? 'neg' : 'faint'}`}>{l.situacao === 'atrasado' ? `atrasado, venceu ${fmtDayMonth(l.vencimentoOriginal)}` : 'previsto'}</span>
+                      )}
                     </td>
                     <td className="small muted sem-impressao">{l.secao}</td>
                     <td className="valor">{l.valor > 0 && <Money v={l.valor} className="pos" />}</td>
@@ -209,7 +223,7 @@ export function ExtratoScreen(props: { ym: string; setYm: (ym: string) => void }
             <h3 className="grow">Gastos por categoria</h3>
             <span className="small muted">pago + o que ainda vence no mês</span>
           </div>
-          <div className="lista-simples">
+          <div className="lista-simples ext-categorias">
             {categorias.map((c) => (
               <div className="item" key={c.id ?? 'sem'}>
                 <span style={{ width: '12rem' }} className="ellipsis">{c.icone} {c.nome}</span>

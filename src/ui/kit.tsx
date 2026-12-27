@@ -1,9 +1,32 @@
 // Peças de interface reutilizadas em todas as telas.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, Plus, X } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
+import { Check, ChevronLeft, Plus, X } from 'lucide-react';
 import { fmtBRL, fmtNum, parseMoney } from '../lib/format';
-import { enterAvanca, fecharTeclado, prepararCampo, prepararCampos, toqueFechaTeclado } from './teclado';
+import { conferirTeclado, ehToque, enterAvanca, fecharTeclado, prepararCampo, prepararCampos, toqueFechaTeclado } from './teclado';
 import { aplicarPaleta, NOMES_CORES, paletaDestaque } from './cores';
+import { ehCelular, useCelular, verboTocar } from './celular';
+import { confirmar } from './servicos';
+import { copiarTudo, porRolagens, useVoltar, type Rolagem } from './voltar';
+
+/** No celular, janelas e o menu saem deslizando em vez de sumir: uma cópia parada faz a saída. */
+export function useSaida(ref: RefObject<HTMLElement>) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    return () => {
+      if (!el?.isConnected || !ehCelular() || semMovimento() || el.dataset.semSaida) return;
+      const rolagens: Rolagem[] = [];
+      const copia = copiarTudo(el, rolagens) as HTMLElement;
+      copia.classList.add('saindo');
+      copia.inert = true;
+      copia.setAttribute('aria-hidden', 'true');
+      copia.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
+      document.body.appendChild(copia);
+      porRolagens(rolagens);
+      window.setTimeout(() => copia.remove(), 300);
+    };
+  }, [ref]);
+}
 
 export function Modal(props: {
   titulo: ReactNode;
@@ -12,12 +35,55 @@ export function Modal(props: {
   rodape?: ReactNode;
   largo?: boolean;
   fecharNoFundo?: boolean;
+  /** Janela com passos: o gesto de voltar (e só ele) vai para o passo anterior em vez de fechar. */
+  voltarPasso?: () => void;
+  /** Sair não perde nada que valha a pena (busca, simulação): nunca pergunta antes de fechar. */
+  semRascunho?: boolean;
+  /** Muda quando o que foi preenchido já foi guardado (ex.: o passo do tutorial): começa a contar de novo. */
+  rascunho?: string | number;
+  /** O passo em que a janela está: ao mudar, o conteúdo volta para o começo. */
+  passo?: string | number;
+  className?: string;
 }) {
   const { onClose } = props;
+  const celular = useCelular();
+  const fundo = useRef<HTMLDivElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
+  const corpo = useRef<HTMLDivElement>(null);
   const toque = useRef<{ x: number; y: number } | null>(null);
+  // No celular é fácil sair sem querer (arrastar, tocar fora): se algo foi preenchido, pergunta antes.
+  const mexeu = useRef(false);
   useEffect(() => {
-    if (caixa.current && !caixa.current.contains(document.activeElement)) caixa.current.focus({ preventScroll: true });
+    mexeu.current = false;
+  }, [props.rascunho]);
+  useLayoutEffect(() => {
+    if (corpo.current) corpo.current.scrollTop = 0;
+  }, [props.passo]);
+  const presa = () => mexeu.current && !props.semRascunho && ehToque();
+  const sair = async () => {
+    if (presa()) {
+      const ok = await confirmar({
+        titulo: 'Sair sem salvar?', mensagem: 'O que você preencheu nesta janela não foi salvo.', confirmar: 'Sair sem salvar', cancelar: 'Continuar aqui', perigo: true,
+      });
+      if (!ok) return;
+    }
+    onClose();
+  };
+  useSaida(fundo);
+  useVoltar(true, () => (props.voltarPasso ? props.voltarPasso() : void sair()), {
+    tipo: props.voltarPasso ? 'passo' : 'janela',
+    alvo: () => (props.voltarPasso ? corpo.current : caixa.current),
+    fechar: () => void sair(),
+    presa,
+  });
+  // Ao fechar com um campo em foco, os botões de baixo voltam na hora.
+  useEffect(() => conferirTeclado, []);
+  useLayoutEffect(() => {
+    const el = caixa.current;
+    if (!el) return;
+    // Um campo já em foco sobe junto com o teclado: a folha aparece perto do lugar, para o iPhone não empurrar a página.
+    if (ehToque() && el.contains(document.activeElement) && document.activeElement !== el) el.dataset.entrada = 'curta';
+    if (!el.contains(document.activeElement)) el.focus({ preventScroll: true });
   }, []);
   // Campos mudam de um passo para outro: refaz a dica da tecla Enter do celular a cada desenho.
   useEffect(() => prepararCampos(caixa.current));
@@ -34,15 +100,16 @@ export function Modal(props: {
   return (
     <div
       className="overlay"
+      ref={fundo}
       onMouseDown={(e) => {
         if (e.target !== e.currentTarget) return;
         // Com o teclado do celular aberto, tocar fora só fecha o teclado.
         if (fecharTeclado(caixa.current)) return;
-        if (props.fecharNoFundo !== false) onClose();
+        if (props.fecharNoFundo !== false) void sair();
       }}
     >
       <div
-        className={`modal ${props.largo ? 'largo' : ''}`}
+        className={`modal ${props.largo ? 'largo' : ''} ${props.className ?? ''}`}
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
@@ -56,16 +123,25 @@ export function Modal(props: {
           toque.current = null;
           if (ini && Math.hypot(e.clientX - ini.x, e.clientY - ini.y) < 10) toqueFechaTeclado(caixa.current, e.target);
         }}
+        onInput={(e) => {
+          // Arrastar um controle (simular parcelas) não é preencher nada.
+          if ((e.target as HTMLInputElement).type !== 'range') mexeu.current = true;
+        }}
         onFocus={(e) => prepararCampo(caixa.current, e.target)}
         onKeyDown={(e) => enterAvanca(caixa.current, e)}
       >
         <div className="modal-head">
+          {celular && props.voltarPasso && (
+            <button className="icon-btn modal-volta" onClick={props.voltarPasso} aria-label="Passo anterior">
+              <ChevronLeft size={26} strokeWidth={2.3} />
+            </button>
+          )}
           <h2 className="grow">{props.titulo}</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Fechar" title="Fechar (Esc)">
             <X size={18} />
           </button>
         </div>
-        <div className="modal-body">{props.children}</div>
+        <div className="modal-body" ref={corpo}>{props.children}</div>
         {props.rodape && <div className="modal-foot">{props.rodape}</div>}
       </div>
     </div>
@@ -153,6 +229,25 @@ export function Seg<T extends string>(props: { value: T; options: { value: T; la
           {o.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+const LETRAS = [
+  { value: 'normal', nome: 'Normal', px: 16 },
+  { value: 'grande', nome: 'Grande', px: 20 },
+  { value: 'enorme', nome: 'Muito grande', px: 25 },
+];
+
+/** Tamanho da letra do app. No celular, cada opção mostra um "A" do tamanho dela. */
+export function EscolhaDaLetra(props: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="letras">
+      <Seg
+        value={props.value}
+        onChange={props.onChange}
+        options={LETRAS.map((l) => ({ value: l.value, label: <><span className="letra-am" aria-hidden="true" style={{ fontSize: l.px }}>A</span>{l.nome}</> }))}
+      />
     </div>
   );
 }
@@ -283,6 +378,8 @@ export function ColorPicker(props: { value: string; onChange: (c: string) => voi
 
 export interface MenuItem {
   label?: ReactNode;
+  /** Nome curto, para o menu do celular. */
+  curto?: string;
   icon?: ReactNode;
   onClick?: () => void;
   perigo?: boolean;
@@ -291,62 +388,110 @@ export interface MenuItem {
   titulo?: string;
 }
 
+/** Menu de ações de um botão. Fica por cima de tudo (nenhum cartão o corta) e abre para o lado em que cabe. */
 export function Menu(props: { trigger: (abrir: () => void, aberto: boolean) => ReactNode; itens: MenuItem[]; alinhar?: 'left' | 'right' }) {
   const [aberto, setAberto] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const [acima, setAcima] = useState(false);
-  useEffect(() => {
-    if (!aberto) return;
-    const fora = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setAberto(false);
-    };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAberto(false);
-    };
-    document.addEventListener('mousedown', fora);
-    document.addEventListener('keydown', esc);
-    return () => {
-      document.removeEventListener('mousedown', fora);
-      document.removeEventListener('keydown', esc);
-    };
-  }, [aberto]);
-  useLayoutEffect(() => {
-    if (!aberto || !ref.current) return;
-    const r = ref.current.getBoundingClientRect();
-    setAcima(window.innerHeight - r.bottom < 260 && r.top > 300);
-  }, [aberto]);
+  const fechar = useCallback(() => setAberto(false), []);
   return (
     <div className="menu-wrap" ref={ref}>
       {props.trigger(() => setAberto((a) => !a), aberto)}
-      {aberto && (
-        <div
-          className="menu"
-          role="menu"
-          style={{ [props.alinhar === 'left' ? 'left' : 'right']: 0, ...(acima ? { bottom: 'calc(100% + 4px)' } : { top: 'calc(100% + 4px)' }) }}
-        >
-          {props.itens.map((it, i) =>
-            it.separador ? (
-              <div key={i} className="sep" />
-            ) : it.titulo ? (
-              <div key={i} className="menu-title">{it.titulo}</div>
-            ) : (
-              <button
-                key={i}
-                role="menuitem"
-                className={it.perigo ? 'perigo' : ''}
-                disabled={it.disabled}
-                onClick={() => {
-                  setAberto(false);
-                  it.onClick?.();
-                }}
-              >
-                {it.icon}
-                {it.label}
-              </button>
-            ),
-          )}
-        </div>
-      )}
+      {aberto && createPortal(<MenuAberto ancora={ref} itens={props.itens} alinhar={props.alinhar} onClose={fechar} />, document.body)}
+    </div>
+  );
+}
+
+function MenuAberto(props: { ancora: RefObject<HTMLElement>; itens: MenuItem[]; alinhar?: 'left' | 'right'; onClose: () => void }) {
+  const { ancora, alinhar, onClose } = props;
+  const fundo = useRef<HTMLDivElement>(null);
+  const caixa = useRef<HTMLDivElement>(null);
+  const toque = useRef({ x: 0, y: 0 });
+  const celular = useCelular();
+  useSaida(fundo);
+  useVoltar(celular, onClose, { tipo: 'janela', fechar: onClose });
+  const posicionar = useCallback(() => {
+    const el = caixa.current;
+    const a = ancora.current?.getBoundingClientRect();
+    if (!el || !a) return;
+    if (a.bottom < 0 || a.top > window.innerHeight) return onClose(); // o botão saiu da tela
+    const [w, h] = [el.offsetWidth, el.offsetHeight];
+    const [alto, folga] = [window.innerHeight, 8];
+    const embaixo = a.bottom + 4 + h <= alto - folga || alto - a.bottom >= a.top;
+    const topo = embaixo ? a.bottom + 4 : a.top - 4 - h;
+    el.style.top = `${Math.max(folga, Math.min(topo, alto - h - folga))}px`;
+    el.style.left = `${Math.max(folga, Math.min(alinhar === 'left' ? a.left : a.right - w, window.innerWidth - w - folga))}px`;
+    el.style.transformOrigin = `${embaixo ? 'top' : 'bottom'} ${alinhar === 'left' ? 'left' : 'right'}`;
+  }, [ancora, alinhar, onClose]);
+  useLayoutEffect(() => {
+    posicionar();
+    caixa.current?.focus({ preventScroll: true });
+  }, [posicionar]);
+  useEffect(() => {
+    const fora = (e: Event) => {
+      const t = e.target as Node;
+      if (!caixa.current?.contains(t) && !ancora.current?.contains(t)) onClose();
+    };
+    const tecla = (e: KeyboardEvent) => {
+      const itens = Array.from(caixa.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
+      const i = itens.indexOf(document.activeElement as HTMLButtonElement);
+      const alvo = e.key === 'ArrowDown' ? (i + 1) % itens.length : e.key === 'ArrowUp' ? (i <= 0 ? itens.length : i) - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? itens.length - 1 : -1;
+      if (alvo >= 0) {
+        e.preventDefault();
+        itens[alvo]?.focus();
+      } else if (e.key === 'Escape' || e.key === 'Tab') {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+        ancora.current?.querySelector('button')?.focus({ preventScroll: true });
+      }
+    };
+    // No celular, o fundo transparente recebe o toque: ele fecha o menu sem acionar o que está embaixo.
+    if (!celular) document.addEventListener('pointerdown', fora, true);
+    window.addEventListener('scroll', posicionar, true); // acompanha o botão se a página rolar
+    window.addEventListener('resize', posicionar);
+    window.addEventListener('keydown', tecla, true);
+    return () => {
+      document.removeEventListener('pointerdown', fora, true);
+      window.removeEventListener('scroll', posicionar, true);
+      window.removeEventListener('resize', posicionar);
+      window.removeEventListener('keydown', tecla, true);
+    };
+  }, [ancora, celular, onClose, posicionar]);
+  return (
+    <div
+      className={celular ? 'menu-fundo' : 'menu-solto'}
+      ref={fundo}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onTouchStart={(e) => (toque.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
+      onTouchMove={(e) => {
+        // Arrastar fora do menu (tentar rolar a página) também fecha; um toque passa pelo clique.
+        const t = e.touches[0];
+        if (e.target === e.currentTarget && Math.hypot(t.clientX - toque.current.x, t.clientY - toque.current.y) > 10) onClose();
+      }}
+    >
+      <div className="menu" role="menu" tabIndex={-1} ref={caixa}>
+        {props.itens.map((it, i) =>
+          it.separador ? (
+            <div key={i} className="sep" />
+          ) : it.titulo ? (
+            <div key={i} className="menu-title">{it.titulo}</div>
+          ) : (
+            <button
+              key={i}
+              role="menuitem"
+              className={it.perigo ? 'perigo' : ''}
+              disabled={it.disabled}
+              onClick={() => {
+                onClose();
+                it.onClick?.();
+              }}
+            >
+              {it.icon}
+              {it.label}
+            </button>
+          ),
+        )}
+      </div>
     </div>
   );
 }
@@ -385,7 +530,7 @@ export function EditText(props: { value: string; onSave: (v: string) => void; cl
     <button
       type="button"
       className={`cell-edit ${props.className ?? ''}`}
-      title="Clique para editar"
+      title={`${verboTocar(true)} para editar`}
       onClick={() => {
         setV(props.value);
         setEditando(true);
@@ -434,7 +579,7 @@ export function EditMoney(props: { value: number; onSave: (v: number) => void; c
       type="button"
       className={`cell-edit num ${props.className ?? ''}`}
       style={{ textAlign: 'right' }}
-      title="Clique para editar"
+      title={`${verboTocar(true)} para editar`}
       onClick={() => {
         setV(fmtNum(props.value));
         setEditando(true);
@@ -475,7 +620,7 @@ export function EditDay(props: { value: number; max: number; onSave: (d: number)
     );
   }
   return (
-    <button type="button" className="cell-edit num" title="Clique para mudar o dia" onClick={() => { setV(String(props.value)); setEditando(true); }}>
+    <button type="button" className="cell-edit num" title={`${verboTocar(true)} para mudar o dia`} onClick={() => { setV(String(props.value)); setEditando(true); }}>
       {props.render ?? props.value}
     </button>
   );

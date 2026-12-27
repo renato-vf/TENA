@@ -1,5 +1,32 @@
 # Histórico
 
+## 5.4 · dezembro de 2026
+
+O celular refeito, tela por tela. No computador, nada muda de lugar.
+
+- **Um botão "Menu"** no lugar da barra de atalhos: abre num pop-up todas as telas e as ações da planilha (enviar
+  cópia, importar, Excel, extrato em PDF…). Ao lado, o "+" lança de qualquer tela.
+- **Voltar como no iPhone**: arrastar da borda esquerda para o meio volta para a tela, a janela ou o passo anterior,
+  acompanhando o dedo. A tela aparece como foi deixada: mês, filtro, busca e altura da página. Puxar uma janela para
+  baixo, pelo título, fecha; se há algo escrito, ela pergunta antes de sair.
+- **Bordas limpas**: o conteúdo se desfaz no fundo antes da barra de status e dos botões de baixo, e, nas janelas,
+  antes da linha de Salvar.
+- **Tamanho da letra na hora**: muda ao tocar, já na criação da planilha, e o app abre com o tema e a letra certos
+  desde o primeiro instante.
+- **Primeiros passos** redesenhados para a tela pequena: cada conta num cartão de duas linhas, botões na largura toda
+  e o progresso sempre à vista.
+- **PDF no celular**: o extrato e os relatórios são montados pelo próprio Tena e saem pelo menu de compartilhar, de
+  onde dá para enviar, guardar em Arquivos ou imprimir.
+- Configurações em lista, como nos Ajustes do iPhone; no Mês, em Lançamentos e em Contas fixas, a linha inteira
+  responde ao toque; áreas de toque de pelo menos 40 px em toda parte.
+- Avisos: um toque dispensa, e o "Desfazer" vale só para a mudança de que o aviso fala (se outra vier depois, ele sai).
+- iPhone deitado: menu do lado compacto, só com os ícones.
+- Planilha recém-criada mais acolhedora: sem "Sem folga" em vermelho, sem gráficos vazios e com um convite só em cada
+  tela. Vale também no computador.
+- Correções: o menu "⋯" ficava cortado nas últimas linhas, abrir uma janela podia tirar a página do lugar, os botões
+  de baixo às vezes não voltavam depois do teclado, valores zerados apareciam como "-R$ 0,00" e a frase do que falta
+  no mês não levava em conta a margem de segurança.
+
 ## 5.3 · dezembro de 2026
 
 - **Tena no iPhone**: um site para instalar pela tela de início (este repositório, pelo GitHub Pages). A planilha

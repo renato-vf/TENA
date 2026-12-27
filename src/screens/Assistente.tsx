@@ -1,10 +1,12 @@
 // Tena AI: a conversa. A pessoa escreve do jeito dela; o Tena entende, faz e mostra exatamente o que fez,
 // com Desfazer e Editar ali mesmo. Quando falta alguma coisa (o valor, qual cartão), ele pergunta.
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowUp, Pencil, Sparkles, Undo2 } from 'lucide-react';
 import { store, useStore } from '../db/store';
 import { aplicarOpcao, executar, interpretar, responder, type Falta, type Feito, type Intencao, type Opcao } from '../db/assistente';
 import { cartoes } from '../db/cartoes';
+import { useCelular } from '../ui/celular';
 import { LancamentoDialog } from './LancamentoDialog';
 import { CompraDialog } from './Cartoes';
 
@@ -122,6 +124,10 @@ function exemplos(): string[] {
 
 export function AssistenteScreen() {
   useStore();
+  const celular = useCelular();
+  // No celular a caixa de texto é fixa na tela: mora fora da página, que anda com o dedo no gesto de voltar.
+  const [fixos, setFixos] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => setFixos(celular ? document.getElementById('tena-fixos') : null), [celular]);
   conferirSessao();
   const lista = useSyncExternalStore(ouvir, lerConversa);
   const [texto, setTexto] = useState('');
@@ -176,6 +182,39 @@ export function AssistenteScreen() {
     enviarAoTena(t, opcao);
     if (!opcao) setTexto('');
   };
+
+  const caixa = (
+    <form
+      ref={entrada}
+      className="ia-entrada no-print"
+      data-anda-junto=""
+      onClick={(e) => e.target === e.currentTarget && campo.current?.focus()}
+      onSubmit={(e) => {
+        e.preventDefault();
+        enviar();
+        campo.current?.focus();
+      }}
+    >
+      <textarea
+        ref={campo}
+        rows={1}
+        value={texto}
+        enterKeyHint="send"
+        placeholder={celular ? 'O que aconteceu?' : 'Escreva o que aconteceu…'}
+        aria-label="Mensagem para o Tena"
+        onChange={(e) => setTexto(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            enviar();
+          }
+        }}
+      />
+      <button type="submit" className="ia-enviar" aria-label="Enviar" disabled={!texto.trim()}>
+        <ArrowUp size={19} strokeWidth={2.4} />
+      </button>
+    </form>
+  );
 
   return (
     <div className="content ia">
@@ -254,34 +293,7 @@ export function AssistenteScreen() {
       )}
       <div ref={fim} className="ia-fim" aria-hidden="true" />
 
-      <form
-        ref={entrada}
-        className="ia-entrada"
-        onSubmit={(e) => {
-          e.preventDefault();
-          enviar();
-          campo.current?.focus();
-        }}
-      >
-        <textarea
-          ref={campo}
-          rows={1}
-          value={texto}
-          enterKeyHint="send"
-          placeholder="Escreva o que aconteceu…"
-          aria-label="Mensagem para o Tena"
-          onChange={(e) => setTexto(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              enviar();
-            }
-          }}
-        />
-        <button type="submit" className="ia-enviar" aria-label="Enviar" disabled={!texto.trim()}>
-          <ArrowUp size={19} strokeWidth={2.4} />
-        </button>
-      </form>
+      {fixos ? createPortal(caixa, fixos) : caixa}
 
       {editar?.tipo === 'lancamento' && <LancamentoDialog id={editar.id} onClose={() => setEditar(null)} />}
       {editar?.tipo === 'compra' && <CompraDialog id={editar.id} onClose={() => setEditar(null)} />}

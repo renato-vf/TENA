@@ -2,9 +2,10 @@
 arquivo, abrir usa o seletor de arquivo, e a recuperação de alterações funciona."""
 import sys
 from playwright.sync_api import sync_playwright
+from base import APP, CHROME, SAIDA
 
-URL = '' + (__import__('pathlib').Path(__file__).resolve().parents[1] / 'dist' / 'index.html').as_uri() + ''
-SHOTS = 'saida/shots'
+URL = APP
+SHOTS = SAIDA
 SEM_FS = "delete window.showSaveFilePicker; delete window.showOpenFilePicker; window.showSaveFilePicker = undefined; window.showOpenFilePicker = undefined;"
 erros = []
 def check(c, msg):
@@ -12,7 +13,7 @@ def check(c, msg):
     if not c: erros.append(msg)
 
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     ctx = b.new_context(viewport={'width': 1280, 'height': 860}, accept_downloads=True, locale='pt-BR')
     ctx.add_init_script(SEM_FS)
     pg = ctx.new_page()
@@ -55,7 +56,7 @@ with sync_playwright() as p:
     with pg.expect_download() as dl:
         pg.keyboard.press('Control+s')
     d = dl.value
-    caminho = 'saida/baixado.tena'
+    caminho = f'{SAIDA}/baixado.tena'
     d.save_as(caminho)
     check(d.suggested_filename == 'Finanças do pai.tena', f'arquivo baixado com o nome da planilha ({d.suggested_filename})')
     check(open(caminho, 'rb').read(15) == b'SQLite format 3', 'arquivo baixado é uma planilha válida')

@@ -1,15 +1,17 @@
 // Contas fixas (que se repetem todo mês) e parcelamentos: ver, mudar o valor
 // a partir de um mês, encerrar ou excluir.
 import { useState } from 'react';
-import { CalendarX, CreditCard, Pencil, Plus, Repeat, Trash2 } from 'lucide-react';
+import { CalendarX, CreditCard, MoreHorizontal, Pencil, Plus, Repeat, Trash2 } from 'lucide-react';
 import { store, useStore } from '../db/store';
 import { contas, editarRecorrencia, encerrarRecorrencia, excluirRecorrencia, getRec, secoes } from '../db/ops';
 import type { Categoria, Recorrencia } from '../db/types';
-import { Field, Modal, Money, MoneyInput, Progress, Vazio } from '../ui/kit';
+import { Field, Menu, Modal, Money, MoneyInput, Progress, Vazio } from '../ui/kit';
+import { toqueNaLinha, useCelular } from '../ui/celular';
 import { confirmar, escolher, toast } from '../ui/servicos';
 import { LancamentoDialog } from './LancamentoDialog';
 import { addMonths, currentYm, fmtBRL, monthShort } from '../lib/format';
 import { Info } from '../ui/pop';
+import { toastDesfazer } from '../ui/desfazer';
 
 type RecView = Recorrencia & { secao_nome: string; secao_cor: string; tipo: string; categoria_nome: string | null; categoria_icone: string | null; pagas: number; abertas: number };
 
@@ -108,6 +110,7 @@ export function FixasScreen() {
   useStore();
   const [editar, setEditar] = useState<number | null>(null);
   const [nova, setNova] = useState<'mensal' | 'parcelado' | null>(null);
+  const celular = useCelular();
   const todas = listar();
   const fixas = todas.filter((r) => !r.parcelas);
   const parcelamentos = todas.filter((r) => r.parcelas);
@@ -128,7 +131,7 @@ export function FixasScreen() {
     });
     if (!ultimo) return;
     encerrarRecorrencia(r.id, ultimo);
-    toast('Repetição encerrada.', 'ok', { rotulo: 'Desfazer', fn: () => store.undo() });
+    toastDesfazer('Repetição encerrada.');
   };
 
   const excluir = async (r: RecView) => {
@@ -140,16 +143,21 @@ export function FixasScreen() {
     });
     if (!ok) return;
     excluirRecorrencia(r.id);
-    toast('Excluído.', 'ok', { rotulo: 'Desfazer', fn: () => store.undo() });
+    toastDesfazer('Excluído.');
   };
 
   const linha = (r: RecView) => {
     const ultimo = r.parcelas ? addMonths(r.inicio, r.parcelas - 1) : r.fim;
     return (
-      <tr key={r.id} style={!ativa(r) ? { opacity: 0.55 } : undefined}>
+      <tr key={r.id} style={!ativa(r) ? { opacity: 0.55 } : undefined} onClick={toqueNaLinha(() => setEditar(r.id))}>
         <td>
           <div className="lanc-desc"><span className="bold">{r.descricao}</span>{!ativa(r) && <span className="tag">encerrada</span>}</div>
-          <span className="lanc-meta"><span className="bolinha" style={{ background: r.secao_cor }} />{r.secao_nome}{r.categoria_nome ? ` · ${r.categoria_icone ?? ''} ${r.categoria_nome}` : ''}</span>
+          {celular ? (
+            <span className="lanc-meta">
+              <span className="bolinha" style={{ background: r.secao_cor }} />
+              dia {r.dia} · {r.categoria_nome ? `${r.categoria_icone ?? ''} ${r.categoria_nome}` : r.secao_nome}{!r.parcelas && ultimo ? ` · até ${monthShort(ultimo)}` : ''}
+            </span>
+          ) : <span className="lanc-meta"><span className="bolinha" style={{ background: r.secao_cor }} />{r.secao_nome}{r.categoria_nome ? ` · ${r.categoria_icone ?? ''} ${r.categoria_nome}` : ''}</span>}
         </td>
         <td className="valor"><Money v={r.tipo === 'entrada' ? r.valor : -r.valor} colorir={r.tipo === 'entrada'} /></td>
         <td className="num center">{r.dia}</td>
@@ -160,13 +168,26 @@ export function FixasScreen() {
               <Progress valor={r.pagas} total={r.parcelas} />
             </div>
           ) : (
-            <span className="muted">desde {monthShort(r.inicio)}{ultimo ? ` até ${monthShort(ultimo)}` : ', sem fim'}</span>
+            !celular && <span className="muted">desde {monthShort(r.inicio)}{ultimo ? ` até ${monthShort(ultimo)}` : ', sem fim'}</span>
           )}
         </td>
         <td className="right acoes-linha" style={{ whiteSpace: 'nowrap' }}>
-          <button className="icon-btn sm" title="Editar" aria-label="Editar" onClick={() => setEditar(r.id)}><Pencil size={15} /></button>
-          {ativa(r) && <button className="icon-btn sm" title="Encerrar (parar de repetir)" aria-label="Encerrar" onClick={() => encerrar(r)}><CalendarX size={15} /></button>}
-          <button className="icon-btn sm" title="Excluir" aria-label="Excluir" onClick={() => excluir(r)}><Trash2 size={15} /></button>
+          {celular ? (
+            <Menu
+              trigger={(abrir) => <button className="icon-btn sm" onClick={abrir} aria-label={`Ações de ${r.descricao}`}><MoreHorizontal size={18} /></button>}
+              itens={[
+                { label: 'Editar…', icon: <Pencil size={16} />, onClick: () => setEditar(r.id) },
+                ...(ativa(r) ? [{ label: 'Parar de repetir…', icon: <CalendarX size={16} />, onClick: () => void encerrar(r) }] : []),
+                { label: 'Excluir…', icon: <Trash2 size={16} />, perigo: true, onClick: () => void excluir(r) },
+              ]}
+            />
+          ) : (
+            <>
+              <button className="icon-btn sm" title="Editar" aria-label="Editar" onClick={() => setEditar(r.id)}><Pencil size={15} /></button>
+              {ativa(r) && <button className="icon-btn sm" title="Encerrar (parar de repetir)" aria-label="Encerrar" onClick={() => encerrar(r)}><CalendarX size={15} /></button>}
+              <button className="icon-btn sm" title="Excluir" aria-label="Excluir" onClick={() => excluir(r)}><Trash2 size={15} /></button>
+            </>
+          )}
         </td>
       </tr>
     );

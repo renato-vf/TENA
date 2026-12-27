@@ -163,6 +163,11 @@ class Store {
     this.redoStack = [];
   }
 
+  /** O que o próximo "desfazer" desfaz: muda a cada alteração que dá para desfazer (e a cada desfazer). */
+  get pontoDesfazer(): unknown {
+    return this.undoStack[this.undoStack.length - 1] ?? null;
+  }
+
   get canUndo() {
     return this.undoStack.length > 0;
   }

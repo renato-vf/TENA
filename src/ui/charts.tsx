@@ -10,19 +10,25 @@ export function fmtCompacto(cents: number): string {
   return `${v < 0 ? '−' : ''}R$ ${s}`;
 }
 
+/** Quanto a letra do app está maior que o normal (1, 1,125 ou 1,25): os gráficos crescem junto. */
+export function escalaDaLetra(): number {
+  return { grande: 1.125, enorme: 1.25 }[document.documentElement.dataset.fonte ?? ''] ?? 1;
+}
+
 // Mede o texto de verdade (na fonte da tela), para os rótulos nunca saírem do gráfico nem se encostarem.
 let pincel: CanvasRenderingContext2D | null = null;
 export function larguraTexto(texto: string, px = 13, peso = 400): number {
+  const tam = px * escalaDaLetra();
   try {
     pincel ??= document.createElement('canvas').getContext('2d');
     if (pincel) {
-      pincel.font = `${peso} ${px}px ${getComputedStyle(document.body).fontFamily}`;
+      pincel.font = `${peso} ${tam}px ${getComputedStyle(document.body).fontFamily}`;
       return pincel.measureText(texto).width;
     }
   } catch {
     /* sem canvas: estimativa */
   }
-  return texto.length * px * 0.56;
+  return texto.length * tam * 0.56;
 }
 
 /** Espaço à esquerda para os valores do eixo (o mais largo deles + folga). */
@@ -51,15 +57,16 @@ function useLargura(padrao: number) {
 
 /** Etiqueta que aparece ao passar o mouse (ou tocar) num ponto do gráfico. */
 function Dica({ x, y, linhas, W }: { x: number; y: number; linhas: { t: string; cor?: string; forte?: boolean }[]; W: number }) {
-  const larg = Math.max(...linhas.map((l) => l.t.length)) * 6.9 + 22;
-  const alt = linhas.length * 16 + 12;
+  const k = escalaDaLetra();
+  const larg = Math.max(...linhas.map((l) => larguraTexto(l.t, 13, l.forte ? 700 : 500))) + 24;
+  const alt = linhas.length * 16 * k + 12;
   const cx = Math.min(Math.max(x, larg / 2 + 2), W - larg / 2 - 2);
   const topo = Math.max(2, y - alt - 10);
   return (
     <g className="dica" pointerEvents="none">
       <rect x={cx - larg / 2} y={topo} width={larg} height={alt} rx={10} />
       {linhas.map((l, i) => (
-        <text key={i} x={cx} y={topo + 19 + i * 16} textAnchor="middle" style={{ fill: l.cor, fontWeight: l.forte ? 700 : 500 }}>{l.t}</text>
+        <text key={i} x={cx} y={topo + 4 + (15 + i * 16) * k} textAnchor="middle" style={{ fill: l.cor, fontWeight: l.forte ? 700 : 500 }}>{l.t}</text>
       ))}
     </g>
   );
@@ -74,7 +81,8 @@ function passoBonito(intervalo: number, alvo = 5): number {
   return f * mag;
 }
 
-function escala(min: number, max: number, alvo = 5, incluirZero = true) {
+/** Limites e marcas do eixo, em valores redondos (também usados nos gráficos dos PDFs). */
+export function escala(min: number, max: number, alvo = 5, incluirZero = true) {
   let lo = incluirZero ? Math.min(0, min) : min;
   let hi = incluirZero ? Math.max(0, max) : max;
   if (hi === lo) hi = lo + 10000;
@@ -91,10 +99,11 @@ export function GraficoSaldoDiario(props: { pontos: PontoDia[]; hoje: string; ma
   const [ref, W] = useLargura(760);
   const [sel, setSel] = useState<number | null>(null);
   if (!pontos.length) return null;
+  const k = escalaDaLetra();
   const H = W < 480 ? 230 : 270;
   const x1 = W - 16;
   const y0 = 18;
-  const y1 = H - 34;
+  const y1 = H - 34 * k;
   const valores = pontos.map((p) => p.saldo);
   const vMin = Math.min(...valores, props.margem ?? Infinity);
   const vMax = Math.max(...valores);
@@ -133,7 +142,8 @@ export function GraficoSaldoDiario(props: { pontos: PontoDia[]; hoje: string; ma
   });
   const ultimo = pontos[n - 1];
   const diasX = pontos.map((p, i) => ({ i, dia: p.dia })).filter((p) => p.dia === 1 || p.dia % 5 === 0 || (p.dia === n && n % 5 >= 3));
-  const rotuloMinADireita = X(iMin) < W - 220;
+  const rotuloMin = `menor saldo: ${fmtBRL(pontos[iMin].saldo)} (dia ${pontos[iMin].dia})`;
+  const rotuloMinADireita = X(iMin) + larguraTexto(rotuloMin, 13, 650) + 14 < W;
 
   return (
     <svg ref={ref} className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Saldo ao fim de cada dia do mês" onPointerLeave={() => setSel(null)}>
@@ -151,7 +161,7 @@ export function GraficoSaldoDiario(props: { pontos: PontoDia[]; hoje: string; ma
       {iHoje >= 0 && (
         <g>
           <line x1={X(iHoje)} x2={X(iHoje)} y1={y0} y2={y1} stroke="var(--muted)" strokeDasharray="2 3" />
-          <text x={X(iHoje) + 4} y={y0 + 10} style={{ fontWeight: 650 }}>hoje</text>
+          <text x={X(iHoje) + (iHoje > n - 5 ? -5 : 5)} y={y0 + 10 * k} textAnchor={iHoje > n - 5 ? 'end' : 'start'} style={{ fontWeight: 650 }}>hoje</text>
         </g>
       )}
       {pontos.map((p, i) => (
@@ -171,13 +181,13 @@ export function GraficoSaldoDiario(props: { pontos: PontoDia[]; hoje: string; ma
         <g>
           <circle cx={X(iMin) + dx / 2} cy={Y(pontos[iMin].saldo)} r={4} fill="var(--bad)" />
           <text x={X(iMin) + dx / 2 + (rotuloMinADireita ? 8 : -8)} y={Y(pontos[iMin].saldo) + 16} textAnchor={rotuloMinADireita ? 'start' : 'end'} style={{ fill: 'var(--bad)', fontWeight: 650 }}>
-            {`menor saldo: ${fmtBRL(pontos[iMin].saldo)} (dia ${pontos[iMin].dia})`}
+            {rotuloMin}
           </text>
         </g>
       )}
       <circle cx={X(n - 1) + dx / 2} cy={Y(ultimo.saldo)} r={4} fill={ultimo.saldo < 0 ? 'var(--bad)' : 'var(--good)'} />
       {diasX.map((p) => (
-        <text key={p.i} x={X(p.i) + dx / 2} y={H - 14} textAnchor="middle">{p.dia}</text>
+        <text key={p.i} x={X(p.i) + dx / 2} y={H - 14 * k} textAnchor="middle">{p.dia}</text>
       ))}
     </svg>
   );
@@ -217,7 +227,7 @@ export function GraficoBarrasMes(props: { itens: { ym: string; valor: number; de
     ocupados.push([esq, esq + larg]);
     rotulos.set(i, { x, ancora, texto });
   }
-  const cada = Math.max(1, Math.ceil(52 / banda)); // cada rótulo de mês tem uns 44 px
+  const cada = Math.max(1, Math.ceil((52 * escalaDaLetra()) / banda)); // cada rótulo de mês tem uns 44 px
   return (
     <svg ref={ref} className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={props.titulo} onPointerLeave={() => setSel(null)}>
       {ticks.map((t) => (
@@ -236,7 +246,7 @@ export function GraficoBarrasMes(props: { itens: { ym: string; valor: number; de
             <rect className={`barra ${it.valor < 0 ? 'para-baixo' : ''} ${it.destaque || sel === i ? 'destaque' : ''}`} style={{ ['--i' as string]: i }} x={cx - larg / 2} y={topo} width={larg} height={alt} rx={Math.min(7, larg / 3)} fill={cor} />
             <rect x={x0 + banda * i} y={y0} width={banda} height={y1 - y0} fill="transparent" onPointerEnter={() => setSel(i)} onPointerDown={() => setSel(i)} />
             {rotulos.has(i) && (
-              <text x={rotulos.get(i)!.x} y={it.valor < 0 ? Y(it.valor) + 13 : Y(it.valor) - 5} textAnchor={rotulos.get(i)!.ancora} style={{ fontSize: 13, fill: it.valor < 0 ? 'var(--bad)' : 'var(--muted)' }}>
+              <text x={rotulos.get(i)!.x} y={it.valor < 0 ? Y(it.valor) + 13 : Y(it.valor) - 5} textAnchor={rotulos.get(i)!.ancora} style={{ fill: it.valor < 0 ? 'var(--bad)' : 'var(--muted)' }}>
                 {rotulos.get(i)!.texto}
               </text>
             )}
@@ -269,7 +279,7 @@ export function GraficoEntradasSaidas(props: { itens: { ym: string; entradas: nu
   const Y = (v: number) => y1 - ((v - lo) / (hi - lo)) * (y1 - y0);
   const banda = (x1 - x0) / itens.length;
   const larg = Math.min(16, banda * 0.3);
-  const cada = Math.max(1, Math.ceil(52 / banda)); // cada rótulo de mês tem uns 44 px
+  const cada = Math.max(1, Math.ceil((52 * escalaDaLetra()) / banda)); // cada rótulo de mês tem uns 44 px
   return (
     <svg ref={ref} className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Entradas e saídas por mês" onPointerLeave={() => setSel(null)}>
       {ticks.map((t) => (

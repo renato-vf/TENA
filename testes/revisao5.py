@@ -1,13 +1,14 @@
 """5.0: abas das Configurações pelo teclado, versão na ajuda e telas rápidas com anos de dados."""
 import sys
 from playwright.sync_api import sync_playwright
+from base import APP, CHROME
 
 falhas = []
 def check(n, c, i=''):
     print(('OK   ' if c else 'FALHA') + ' ' + n + (f'  [{i}]' if i else ''))
     if not c: falhas.append(n)
 
-URL = (__import__('pathlib').Path(__file__).resolve().parents[1] / 'dist' / 'index.html').as_uri()
+URL = APP
 
 def ir(pg, tela):
     pg.evaluate(f"() => window.dispatchEvent(new CustomEvent('tena:ir', {{ detail: '{tela}' }}))"); pg.wait_for_timeout(600)
@@ -19,7 +20,7 @@ def aba_ativa(pg):
       painel: document.getElementById(document.getElementById('cfg-painel')?.getAttribute('aria-labelledby') || '')?.textContent.trim() })""")
 
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 1440, 'height': 900}, locale='pt-BR', reduced_motion='reduce')
     erros = []
     pg.on('pageerror', lambda e: erros.append(str(e)))
@@ -50,7 +51,7 @@ with sync_playwright() as p:
 
     # Versão na ajuda
     pg.get_by_role('button', name='Como usar').first.click(); pg.wait_for_timeout(500)
-    check('ajuda mostra "Tena, versão 5.3"', pg.get_by_text('Tena, versão 5.3').count() == 1)
+    check('ajuda mostra "Tena, versão 5.4"', pg.get_by_text('Tena, versão 5.4').count() == 1)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
 
     # Anos de dados: as telas mais pesadas continuam rápidas

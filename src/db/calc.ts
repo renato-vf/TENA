@@ -9,7 +9,7 @@ import type { SqlValue } from 'sql.js';
 import { store } from './store';
 import type { Categoria, LancamentoView, Tipo } from './types';
 import { lancView } from './ops';
-import { addDays, addMonths, currentYm, daysInMonth, firstDay, lastDay, todayISO } from '../lib/format';
+import { addDays, addMonths, currentYm, daysInMonth, firstDay, fmtBRL, lastDay, todayISO } from '../lib/format';
 
 export interface OpcoesSaldo {
   /** Ignora entradas ainda não recebidas (modo conservador). */
@@ -295,6 +295,16 @@ export function livreParaGastar(ym: string): Livre {
     fimDoMes: saldoFimDoDia(fimDia, o),
     contasFora: store.all<{ nome: string }>("SELECT nome FROM contas WHERE ativa = 1 AND tipo IN ('poupanca','investimento') ORDER BY ordem").map((c) => c.nome),
   };
+}
+
+/** Ainda não há o que dizer sobre o mês: nada foi lançado, ou tudo é zero ("Sem folga" só assustaria). */
+export function semDados(l: Livre): boolean {
+  return Number(store.value('SELECT count(*) FROM lancamentos')) === 0 || (l.livre === 0 && !l.minimo?.saldo && saldoHoje() === 0);
+}
+
+/** Para que é o valor que falta quando não há folga: "Faltam R$ 50,00 para o saldo não ficar negativo". */
+export function paraQueFalta(l: Livre): string {
+  return l.margem > 0 ? `para manter a margem de ${fmtBRL(l.margem)}` : 'para o saldo não ficar negativo';
 }
 
 export interface ItemExtrato {

@@ -1,13 +1,13 @@
 // A tela principal: o mês como na planilha (Entradas, Gastos fixos, Gastos
 // extras e Situação do mês), mas montado sozinho e sempre certo.
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CalendarDays, Check, List, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CreditCard, Landmark, MoreHorizontal, PiggyBank, Plus, Receipt, Repeat, Lightbulb } from 'lucide-react';
+import { AlertTriangle, CalendarDays, Check, Copy, List, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CreditCard, Landmark, MoreHorizontal, Pencil, PiggyBank, Plus, Receipt, Repeat, RotateCcw, Lightbulb, Trash2 } from 'lucide-react';
 import { store, useStore } from '../db/store';
 import {
   criarLancamento, duplicarLancamento, editarLancamento, excluirLancamento, garantirMes, lancView, marcarPago, mesFechado, reativar, secoes,
   type Escopo,
 } from '../db/ops';
-import { livreParaGastar, resumoMes, type ResumoMes } from '../db/calc';
+import { livreParaGastar, paraQueFalta, resumoMes, semDados, type ResumoMes } from '../db/calc';
 import type { LancamentoView, Secao } from '../db/types';
 import { EditDay, EditMoney, EditText, Menu, Money, MoneyInput, MoneyVivo, Seg, Semaforo } from '../ui/kit';
 import { CalendarioMes } from './Calendario';
@@ -19,37 +19,46 @@ import { irPara } from '../ui/navegar';
 import { CompraDialog } from './Cartoes';
 import { nota, salvarNota } from '../db/anos';
 import { Pop, PopLinhas } from '../ui/pop';
+import { toqueNaLinha, useCelular, verboTocar } from '../ui/celular';
 import { BookHeart, Lock, NotebookPen } from 'lucide-react';
 import { addMonths, currentYm, dateInMonth, dayOf, daysInMonth, fmtBRL, fmtDate, fmtDayMonth, monthLabel, monthShort, plural, todayISO } from '../lib/format';
+import { toastDesfazer } from '../ui/desfazer';
 
 export function MesNav(props: { ym: string; setYm: (ym: string) => void }) {
+  const celular = useCelular();
   return (
     <div className="mes-nav">
       <button className="icon-btn" onClick={() => props.setYm(addMonths(props.ym, -1))} aria-label="Mês anterior" title="Mês anterior (Alt+←)">
         <ChevronLeft size={20} />
       </button>
-      <div className="mes-titulo" aria-live="polite"><span key={props.ym} className="mes-titulo-txt">{monthLabel(props.ym)}</span></div>
+      <div className="mes-titulo" aria-live="polite">
+        <span key={props.ym} className="mes-titulo-txt">{monthLabel(props.ym)}</span>
+        {/* No celular, tocar no nome do mês abre a roda de meses do aparelho; "limpar" volta para o mês atual. */}
+        {celular && <input type="month" className="mes-escolher" value={props.ym} onChange={(e) => props.setYm(e.target.value || currentYm())} aria-label="Escolher o mês" />}
+      </div>
       <button className="icon-btn" onClick={() => props.setYm(addMonths(props.ym, 1))} aria-label="Próximo mês" title="Próximo mês (Alt+→)">
         <ChevronRight size={20} />
       </button>
-      {props.ym !== currentYm() && (
-        <button className="btn sm ghost" onClick={() => props.setYm(currentYm())}>
-          <CalendarDays size={15} />
-          Hoje
+      {props.ym !== currentYm() ? (
+        <button className="btn sm ghost mes-hoje" onClick={() => props.setYm(currentYm())}>
+          {!celular && <CalendarDays size={15} />}
+          {celular ? 'voltar para hoje' : 'Hoje'}
         </button>
-      )}
+      ) : celular && <span className="mes-hoje atual">este mês</span>}
     </div>
   );
 }
 
 export function SituacaoMes({ r, ym }: { r: ResumoMes; ym: string }) {
   const livre = livreParaGastar(ym);
+  const nada = semDados(livre);
   const atual = r.fase === 'atual';
-  const label = (t: string) => <span className="label">{t}<span className="kpi-mais" aria-hidden="true" /></span>;
+  const celular = useCelular();
+  const label = (t: string, curto?: string) => <span className="label">{celular && curto ? curto : t}<span className="kpi-mais" aria-hidden="true" /></span>;
   return (
     <div className="card situacao" aria-label="Situação do mês">
       <Pop className="kpi-celula" titulo={r.inicioConta ? 'Saldo inicial' : 'Saldo no início do mês'} rotulo="Saldo no início: detalhes"
-        alvo={<>{label(r.inicioConta ? 'Saldo inicial' : 'Saldo no início do mês')}<MoneyVivo v={r.inicio + r.ajustes} className="value" /></>}>
+        alvo={<>{label(r.inicioConta ? 'Saldo inicial' : 'Saldo no início do mês', 'Saldo no início')}<MoneyVivo v={r.inicio + r.ajustes} className="value" /></>}>
         <p className="pop-texto">
           {r.inicioConta ? `Saldo que você informou para ${fmtDayMonth(r.inicioConta)}.` : r.fase === 'futuro' ? 'Previsto: o que deve sobrar dos meses anteriores.' : 'O que havia nas suas contas no dia 1º.'}
         </p>
@@ -74,7 +83,7 @@ export function SituacaoMes({ r, ym }: { r: ResumoMes; ym: string }) {
         ]} />
       </Pop>
       <Pop className="kpi-celula" titulo={r.fase === 'passado' ? 'Saldo no fim do mês' : 'Previsto para o fim do mês'} rotulo="Fim do mês: detalhes"
-        alvo={<>{label(r.fase === 'passado' ? 'Saldo no fim do mês' : 'Previsto para o fim do mês')}<MoneyVivo v={r.fim} className="value" /></>}>
+        alvo={<>{label(r.fase === 'passado' ? 'Saldo no fim do mês' : 'Previsto para o fim do mês', r.fase === 'passado' ? 'Saldo no fim' : 'Previsto no fim')}<MoneyVivo v={r.fim} className="value" /></>}>
         {atual && r.saldoHoje !== null ? (
           <PopLinhas linhas={[
             { r: 'Saldo hoje', v: fmtBRL(r.saldoHoje) },
@@ -90,13 +99,13 @@ export function SituacaoMes({ r, ym }: { r: ResumoMes; ym: string }) {
         {livre.aplicavel ? (
           <Pop className="kpi-celula" titulo="Livre para gastar" rotulo="Livre para gastar: detalhes"
             alvo={<>{label('Livre para gastar')}<MoneyVivo v={Math.max(0, livre.livre)} className="value" />
-              <span className="kpi-alerta"><Semaforo livre={livre.livre} porDia={livre.porDia} /></span></>}>
+              {!nada && <span className="kpi-alerta"><Semaforo livre={livre.livre} porDia={livre.porDia} /></span>}</>}>
             <p className="pop-texto">
               {livre.livre > 0
                 ? <>Cerca de <b>{fmtBRL(livre.porDia)} por dia</b> até o fim do mês, sem o saldo ficar negativo.</>
-                : livre.minimo ? <>Faltam <b>{fmtBRL(-livre.livre)}</b> no dia {dayOf(livre.minimo.data)} para o saldo não ficar negativo.</> : 'Sem folga neste mês.'}
+                : livre.minimo && livre.livre < 0 ? <>Faltam <b>{fmtBRL(-livre.livre)}</b> no dia {dayOf(livre.minimo.data)} {paraQueFalta(livre)}.</> : nada ? 'Lance as entradas e as contas do mês para ver quanto sobra.' : 'Sem folga neste mês.'}
             </p>
-            {livre.minimo && <p className="pop-nota">O saldo mais baixo do mês é no dia {dayOf(livre.minimo.data)}.</p>}
+            {livre.minimo && !nada && <p className="pop-nota">O saldo mais baixo do mês é no dia {dayOf(livre.minimo.data)}.</p>}
           </Pop>
         ) : (
           <Pop className="kpi-celula" titulo="Resultado do mês" rotulo="Resultado do mês: detalhes"
@@ -112,13 +121,16 @@ export function SituacaoMes({ r, ym }: { r: ResumoMes; ym: string }) {
 
 /** No celular, "atrasado" e "vence hoje" aparecem na linha da data (a descrição fica com mais espaço). */
 function situacaoNaData(l: LancamentoView) {
+  const ponto = <span className="ponto" aria-hidden="true">·</span>;
+  if (l.status === 'cancelado') return <span className="so-celular">{ponto}cancelado neste mês</span>;
   if (l.status !== 'aberto') return null;
   const hoje = todayISO();
-  if (l.vencimento < hoje) return <span className="so-celular neg"> · atrasado</span>;
-  if (l.vencimento === hoje) return <span className="so-celular aviso-txt"> · vence hoje</span>;
+  if (l.vencimento < hoje) return <span className="so-celular neg">{ponto}atrasado</span>;
+  if (l.vencimento === hoje) return <span className="so-celular aviso-txt">{ponto}vence hoje</span>;
   return null;
 }
 
+/** Os sinais do lançamento (parcela, conta fixa…): ao lado da descrição no computador; na linha da data no celular. */
 function tagsDoItem(l: LancamentoView) {
   const hoje = todayISO();
   const tags = [];
@@ -128,8 +140,8 @@ function tagsDoItem(l: LancamentoView) {
   else if (l.recorrencia_id) tags.push(<span key="f" className="tag-ic" title="Conta fixa: se repete todo mês" aria-label="Conta fixa"><Repeat size={14} /></span>);
   if (l.status === 'aberto' && l.vencimento < hoje) tags.push(<span key="a" className="tag atrasado sem-celular">atrasado</span>);
   if (l.status === 'aberto' && l.vencimento === hoje) tags.push(<span key="h" className="tag hoje sem-celular">vence hoje</span>);
-  if (l.status === 'cancelado') tags.push(<span key="c" className="tag">cancelado neste mês</span>);
-  return tags;
+  if (l.status === 'cancelado') tags.push(<span key="c" className="tag sem-celular">cancelado neste mês</span>);
+  return tags.length ? <span className="tags">{tags}</span> : null;
 }
 
 async function perguntarEscopo(l: LancamentoView): Promise<Escopo | null> {
@@ -152,7 +164,7 @@ export function PayBox({ l }: { l: LancamentoView }) {
       className={`paybox ${pago ? 'on' : ''} ${pulso && pago ? 'pulso' : ''}`}
       onAnimationEnd={(e) => { if (e.target === e.currentTarget) setPulso(false); }}
       aria-label={pago ? 'Desmarcar como pago' : l.tipo === 'entrada' ? 'Marcar como recebido' : 'Marcar como pago'}
-      title={pago ? `${l.tipo === 'entrada' ? 'Recebido' : 'Pago'} em ${fmtDate(l.data_pagamento)}. Clique para desmarcar.` : l.tipo === 'entrada' ? 'Marcar como recebido' : 'Marcar como pago'}
+      title={pago ? `${l.tipo === 'entrada' ? 'Recebido' : 'Pago'} em ${fmtDate(l.data_pagamento)}. ${verboTocar(true)} para desmarcar.` : l.tipo === 'entrada' ? 'Marcar como recebido' : 'Marcar como pago'}
       onClick={() => {
         setPulso(!pago);
         const antes = pago ? null : antesDoPagamento();
@@ -181,13 +193,14 @@ function CaixaTravada({ l }: { l: LancamentoView }) {
 }
 
 function LinhaSomenteLeitura({ l, simples, abrir }: { l: LancamentoView; simples: boolean; abrir: (p: Partial<LancamentoDialogProps>) => void }) {
+  const celular = useCelular();
   const atrasado = l.status === 'aberto' && l.vencimento < todayISO();
   return (
-    <tr className={`${l.status === 'pago' ? 'pago' : ''} ${atrasado ? 'atrasado' : ''}`} style={l.status === 'cancelado' ? { opacity: 0.5 } : undefined}>
+    <tr className={`${l.status === 'pago' ? 'pago' : ''} ${atrasado ? 'atrasado' : ''}`} style={l.status === 'cancelado' ? { opacity: 0.5 } : undefined} onClick={toqueNaLinha(() => abrir({ id: l.id }))}>
       <td className="w-check"><CaixaTravada l={l} /></td>
-      <td className="w-dia"><span className="num">{fmtDayMonth(l.vencimento)}</span>{situacaoNaData(l)}</td>
-      <td><div className="row" style={{ gap: '0.375rem' }}><span className="grow desc-text">{l.descricao}</span>{tagsDoItem(l)}</div></td>
-      {!simples && <td style={{ width: '11rem' }}>{l.categoria_nome ? <span className="cat-txt ellipsis">{l.categoria_icone} {l.categoria_nome}</span> : null}</td>}
+      <td className="w-dia"><span className="num">{fmtDayMonth(l.vencimento)}</span>{situacaoNaData(l)}{celular && simples && tagsDoItem(l)}</td>
+      <td><div className="row" style={{ gap: '0.375rem' }}><span className="grow desc-text">{l.descricao}</span>{!celular && tagsDoItem(l)}</div></td>
+      {!simples && <td className="w-cat-cel" style={{ width: '11rem' }}>{l.categoria_nome ? <span className="cat-txt ellipsis">{l.categoria_icone} {l.categoria_nome}</span> : null}{celular && tagsDoItem(l)}</td>}
       <td className="w-valor"><span className="num">{fmtBRL(l.valor_previsto)}</span><ValorPago l={l} /></td>
       <td className="w-acoes"><button className="icon-btn sm" onClick={() => abrir({ id: l.id })} aria-label="Ver detalhes" title="Ver detalhes"><MoreHorizontal size={18} /></button></td>
     </tr>
@@ -198,34 +211,46 @@ function LinhaItem({ l, simples, abrir }: { l: LancamentoView; simples: boolean;
   const hoje = todayISO();
   const atrasado = l.status === 'aberto' && l.vencimento < hoje;
   const cancelado = l.status === 'cancelado';
+  const celular = useCelular();
   const editar = async (ch: Parameters<typeof editarLancamento>[1]) => {
     const escopo = await perguntarEscopo(l);
     if (escopo) editarLancamento(l.id, ch, escopo);
   };
   return (
-    <tr className={`${l.status === 'pago' ? 'pago' : ''} ${atrasado ? 'atrasado' : ''}`} style={cancelado ? { opacity: 0.5 } : undefined}>
+    <tr className={`${l.status === 'pago' ? 'pago' : ''} ${atrasado ? 'atrasado' : ''}`} style={cancelado ? { opacity: 0.5 } : undefined} onClick={toqueNaLinha(() => abrir({ id: l.id }))}>
       <td className="w-check">{!cancelado && <PayBox l={l} />}</td>
       <td className="w-dia">
-        <EditDay
-          value={dayOf(l.vencimento)}
-          max={daysInMonth(l.vencimento.slice(0, 7))}
-          render={<><span className="num">{fmtDayMonth(l.vencimento)}</span>{situacaoNaData(l)}</>}
-          onSave={(d) => editar({ vencimento: dateInMonth(l.vencimento.slice(0, 7), d) })}
-        />
+        {celular ? (
+          <><span className="num">{fmtDayMonth(l.vencimento)}</span>{situacaoNaData(l)}</>
+        ) : (
+          <EditDay
+            value={dayOf(l.vencimento)}
+            max={daysInMonth(l.vencimento.slice(0, 7))}
+            render={<><span className="num">{fmtDayMonth(l.vencimento)}</span>{situacaoNaData(l)}</>}
+            onSave={(d) => editar({ vencimento: dateInMonth(l.vencimento.slice(0, 7), d) })}
+          />
+        )}
+        {celular && simples && tagsDoItem(l)}
       </td>
       <td>
         <div className="row" style={{ gap: '0.375rem' }}>
           <div className="grow">
-            <EditText value={l.descricao} ariaLabel="Descrição" onSave={(v) => editar({ descricao: v })} render={<span className="desc-text">{l.descricao}</span>} />
+            {/* No celular, tocar em qualquer parte da linha abre a janela com tudo dela; o valor continua editável ali mesmo. */}
+            {celular
+              ? <button className="cell-edit" onClick={() => abrir({ id: l.id })} title="Editar"><span className="desc-text">{l.descricao}</span></button>
+              : <EditText value={l.descricao} ariaLabel="Descrição" onSave={(v) => editar({ descricao: v })} render={<span className="desc-text">{l.descricao}</span>} />}
           </div>
-          {tagsDoItem(l)}
+          {!celular && tagsDoItem(l)}
         </div>
       </td>
       {!simples && (
-        <td style={{ width: '11rem' }}>
-          <button className="cell-edit" onClick={() => abrir({ id: l.id })} title="Mudar categoria">
-            {l.categoria_nome ? <span className="cat-txt ellipsis">{l.categoria_icone} {l.categoria_nome}</span> : <span className="cat-txt faint">sem categoria</span>}
-          </button>
+        <td className="w-cat-cel" style={{ width: '11rem' }}>
+          {celular ? <span className="cat-txt ellipsis">{l.categoria_nome ? `${l.categoria_icone} ${l.categoria_nome}` : 'sem categoria'}</span> : (
+            <button className="cell-edit" onClick={() => abrir({ id: l.id })} title="Mudar categoria">
+              {l.categoria_nome ? <span className="cat-txt ellipsis">{l.categoria_icone} {l.categoria_nome}</span> : <span className="cat-txt faint">sem categoria</span>}
+            </button>
+          )}
+          {celular && tagsDoItem(l)}
         </td>
       )}
       <td className="w-valor">
@@ -240,17 +265,18 @@ function LinhaItem({ l, simples, abrir }: { l: LancamentoView; simples: boolean;
             </button>
           )}
           itens={[
-            { label: 'Editar detalhes…', onClick: () => abrir({ id: l.id }) },
-            { label: 'Duplicar', onClick: () => { duplicarLancamento(l.id); toast('Cópia criada.'); } },
-            ...(cancelado ? [{ label: 'Reativar neste mês', onClick: () => reativar(l.id) }] : []),
+            { label: celular ? 'Editar…' : 'Editar detalhes…', icon: celular && <Pencil size={16} />, onClick: () => abrir({ id: l.id }) },
+            { label: 'Duplicar', icon: celular && <Copy size={16} />, onClick: () => { duplicarLancamento(l.id); toastDesfazer('Cópia criada.'); } },
+            ...(cancelado ? [{ label: 'Reativar neste mês', icon: celular && <RotateCcw size={16} />, onClick: () => reativar(l.id) }] : []),
             { separador: true },
             {
               label: 'Excluir…',
+              icon: celular && <Trash2 size={16} />,
               perigo: true,
               onClick: async () => {
                 if (!l.recorrencia_id) {
                   excluirLancamento(l.id, 'este');
-                  toast('Excluído.', 'ok', { rotulo: 'Desfazer', fn: () => store.undo() });
+                  toastDesfazer('Excluído.');
                   return;
                 }
                 const r = await escolher<'este' | 'proximos' | 'tudo'>({
@@ -263,7 +289,7 @@ function LinhaItem({ l, simples, abrir }: { l: LancamentoView; simples: boolean;
                 });
                 if (r) {
                   excluirLancamento(l.id, r);
-                  toast('Excluído.', 'ok', { rotulo: 'Desfazer', fn: () => store.undo() });
+                  toastDesfazer('Excluído.');
                 }
               },
             },
@@ -347,6 +373,7 @@ function AdicionarRapido({ secao, ym, onMais }: { secao: Secao; ym: string; onMa
 /** A fatura do cartão no mês: o valor vem das compras; dá para abrir e ver cada uma. */
 function LinhaFatura({ l, simples, ro }: { l: LancamentoView; simples: boolean; ro?: boolean }) {
   const [aberto, setAberto] = useState(false);
+  const celular = useCelular();
   const hoje = todayISO();
   const atrasado = l.status === 'aberto' && l.vencimento < hoje;
   const itens = aberto ? itensDaFatura(l.cartao_id!, l.competencia) : [];
@@ -354,14 +381,14 @@ function LinhaFatura({ l, simples, ro }: { l: LancamentoView; simples: boolean; 
   const abrirCartao = () => irPara('cartoes', { cartaoId: l.cartao_id!, fatura: l.competencia });
   return (
     <>
-      <tr className={`${l.status === 'pago' ? 'pago' : ''} ${atrasado ? 'atrasado' : ''} linha-fatura`}>
+      <tr className={`${l.status === 'pago' ? 'pago' : ''} ${atrasado ? 'atrasado' : ''} linha-fatura`} onClick={toqueNaLinha(() => setAberto((v) => !v))}>
         <td className="w-check">{ro ? <CaixaTravada l={l} /> : <PayBox l={l} />}</td>
-        <td className="w-dia"><span className="num">{fmtDayMonth(l.vencimento)}</span>{situacaoNaData(l)}</td>
+        <td className="w-dia"><span className="num">{fmtDayMonth(l.vencimento)}</span>{situacaoNaData(l)}{celular && <><span className="ponto" aria-hidden="true">·</span>{plural(qtd, 'compra', 'compras')}</>}</td>
         <td>
           <div className="row" style={{ gap: '0.375rem' }}>
             <button className="cell-edit grow" style={{ textAlign: 'left' }} onClick={() => setAberto((v) => !v)} aria-expanded={aberto} title="Ver as compras desta fatura">
-              <CreditCard size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-              <span className="desc-text">{l.descricao}</span>
+              {!celular && <CreditCard size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />}
+              <span className="desc-text">{celular ? l.descricao.replace(/^Fatura /, '') : l.descricao}</span>
               <span className="tiny muted sem-celular"> · {plural(qtd, 'compra', 'compras')}</span>
               {aberto ? <ChevronUp size={14} style={{ verticalAlign: '-2px' }} /> : <ChevronDown size={14} style={{ verticalAlign: '-2px' }} />}
             </button>
@@ -374,8 +401,8 @@ function LinhaFatura({ l, simples, ro }: { l: LancamentoView; simples: boolean; 
           <Menu
             trigger={(abrirMenu) => <button className="icon-btn sm" onClick={abrirMenu} aria-label="Mais ações"><MoreHorizontal size={18} /></button>}
             itens={[
-              { label: aberto ? 'Esconder as compras' : 'Ver as compras aqui', onClick: () => setAberto((v) => !v) },
-              { label: 'Abrir no cartão', onClick: abrirCartao },
+              { label: aberto ? 'Esconder as compras' : 'Ver as compras aqui', icon: celular && (aberto ? <ChevronUp size={16} /> : <ChevronDown size={16} />), onClick: () => setAberto((v) => !v) },
+              { label: 'Abrir no cartão', icon: celular && <CreditCard size={16} />, onClick: abrirCartao },
             ]}
           />
         </td>
@@ -399,6 +426,7 @@ function LinhaFatura({ l, simples, ro }: { l: LancamentoView; simples: boolean; 
 function SecaoCard({ secao, ym, simples, abrir, ro }: { secao: Secao; ym: string; simples: boolean; abrir: (p: Partial<LancamentoDialogProps>) => void; ro: boolean }) {
   const [verCancelados, setVerCancelados] = useState(false);
   const [compra, setCompra] = useState(false);
+  const celular = useCelular();
   const itens = lancView('l.competencia = ? AND l.secao_id = ?', [ym, secao.id], 'l.vencimento, l.id');
   const visiveis = itens.filter((l) => verCancelados || l.status !== 'cancelado');
   const ativos = itens.filter((l) => l.status !== 'cancelado');
@@ -461,16 +489,16 @@ function SecaoCard({ secao, ym, simples, abrir, ro }: { secao: Secao; ym: string
         </button>
       )}
       {ro ? null : secao.sistema === 'cartoes' ? (
-        <div className="row wrap" style={{ padding: '0.5rem 0.75rem', gap: '0.5rem', borderTop: '1px dashed var(--border)' }}>
-          <button className="btn ghost sm" onClick={() => setCompra(true)}><Plus size={15} />Nova compra no cartão</button>
-          <button className="btn ghost sm" onClick={() => irPara('cartoes')}><CreditCard size={15} />Ver cartões e faturas</button>
+        <div className="row wrap secao-pe" style={{ padding: '0.5rem 0.75rem', gap: '0.5rem', borderTop: '1px dashed var(--border)' }}>
+          <button className="btn ghost sm" onClick={() => setCompra(true)}><Plus size={15} />{celular ? 'Nova compra' : 'Nova compra no cartão'}</button>
+          <button className="btn ghost sm" onClick={() => irPara('cartoes')}><CreditCard size={15} />{celular ? 'Ver as faturas' : 'Ver cartões e faturas'}</button>
         </div>
       ) : secao.sistema === 'financiamentos' ? (
-        <div className="row wrap" style={{ padding: '0.5rem 0.75rem', borderTop: '1px dashed var(--border)' }}>
+        <div className="row wrap secao-pe" style={{ padding: '0.5rem 0.75rem', borderTop: '1px dashed var(--border)' }}>
           <button className="btn ghost sm" onClick={() => irPara('financiamentos')}><Landmark size={15} />Ver financiamentos</button>
         </div>
       ) : secao.sistema === 'metas' ? (
-        <div className="row wrap" style={{ padding: '0.5rem 0.75rem', borderTop: '1px dashed var(--border)' }}>
+        <div className="row wrap secao-pe" style={{ padding: '0.5rem 0.75rem', borderTop: '1px dashed var(--border)' }}>
           <button className="btn ghost sm" onClick={() => irPara('metas')}><PiggyBank size={15} />Ver metas</button>
         </div>
       ) : (
@@ -511,6 +539,7 @@ function AtrasadasAnteriores({ ym }: { ym: string }) {
 /** Anotações do mês: uma memória do que aconteceu (aparecem no relatório do ano). */
 function NotaDoMes({ ym, fechado }: { ym: string; fechado: boolean }) {
   const salvo = nota(ym);
+  const celular = useCelular();
   const [texto, setTexto] = useState(salvo);
   const [aberto, setAberto] = useState(!!salvo);
   useEffect(() => {
@@ -522,7 +551,7 @@ function NotaDoMes({ ym, fechado }: { ym: string; fechado: boolean }) {
     <div className="card nota-mes">
       <div className="card-head">
         <NotebookPen size={17} />
-        <h3 className="grow">Anotações de {monthLabel(ym).toLowerCase()}</h3>
+        <h3 className="grow">{celular ? 'Anotações do mês' : `Anotações de ${monthLabel(ym).toLowerCase()}`}</h3>
         {!aberto && !fechado && <button className="btn ghost sm" onClick={() => setAberto(true)}>Escrever</button>}
       </div>
       {fechado ? (
@@ -542,6 +571,7 @@ function NotaDoMes({ ym, fechado }: { ym: string; fechado: boolean }) {
 
 export function MesScreen(props: { ym: string; setYm: (ym: string) => void; irExtrato: () => void }) {
   useStore();
+  const celular = useCelular();
   const { ym } = props;
   useEffect(() => {
     garantirMes(ym);
@@ -594,7 +624,7 @@ export function MesScreen(props: { ym: string; setYm: (ym: string) => void; irEx
           ]}
         />
         <button className="btn" onClick={props.irExtrato}>
-          <Receipt size={16} /> Extrato do mês
+          <Receipt size={16} /> {celular ? 'Extrato' : 'Extrato do mês'}
         </button>
       </div>
       {fechado && (
@@ -617,7 +647,7 @@ export function MesScreen(props: { ym: string; setYm: (ym: string) => void; irEx
           <div className="col" style={{ gap: '0.25rem' }}>
             <b>Comece pelas contas que se repetem.</b>
             <span className="small">
-              Em cada seção, clique em <b>Adicionar</b>, escreva a descrição, o valor e o dia. Marque <b>todo mês</b> para contas fixas (aluguel,
+              Em cada seção, {verboTocar()} em <b>Adicionar</b>, escreva a descrição, o valor e o dia. Marque <b>todo mês</b> para contas fixas (aluguel,
               luz, salário): elas passam a aparecer sozinhas em todos os meses. Quando pagar, toque no círculo ao lado da conta.
             </span>
           </div>

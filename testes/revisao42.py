@@ -2,13 +2,14 @@
 Configurações redesenhadas, sugestões enquanto digita, cor livre e comparação com o mês anterior."""
 import re, sys
 from playwright.sync_api import sync_playwright
+from base import APP, CHROME
 
 falhas = []
 def check(n, c, i=''):
     print(('OK   ' if c else 'FALHA') + ' ' + n + (f'  [{i}]' if i else ''))
     if not c: falhas.append(n)
 
-URL = (__import__('pathlib').Path(__file__).resolve().parents[1] / 'dist' / 'index.html').as_uri()
+URL = APP
 
 def lum(hexc):
     hexc = hexc.strip().lstrip('#')
@@ -32,7 +33,7 @@ def var(pg, nome):
     return pg.evaluate(f"() => getComputedStyle(document.documentElement).getPropertyValue('{nome}').trim()")
 
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     logs = []
 
     # ---------- celular ----------
@@ -53,10 +54,12 @@ with sync_playwright() as p:
     ir(pg, 'config')
     larguras = {}
     for aba in ['Geral', 'Aparência', 'Seções do mês', 'Categorias', 'Contas bancárias', 'Quanto posso gastar', 'Senha e arquivo']:
-        pg.get_by_role('tab', name=aba).click(); pg.wait_for_timeout(300)
-        larguras[aba] = pg.evaluate("() => document.documentElement.scrollWidth")
-    check('configurações (celular): nenhuma aba estoura a largura da tela', all(w <= 391 for w in larguras.values()), larguras)
-    pg.get_by_role('tab', name='Contas bancárias').click(); pg.wait_for_timeout(300)
+        pg.locator('.cfg-item', has_text=aba).click(); pg.wait_for_timeout(400)
+        larguras[aba] = pg.evaluate("() => document.documentElement.scrollWidth") if pg.locator('.page-head h1').inner_text() == aba else 9999
+        pg.locator('.topbar-volta').click(); pg.wait_for_timeout(300)
+    check('configurações (celular): cada parte abre na própria tela e volta para a lista', pg.locator('.cfg-item').count() == 7)
+    check('configurações (celular): nenhuma parte estoura a largura da tela', all(w <= 391 for w in larguras.values()), larguras)
+    pg.locator('.cfg-item', has_text='Contas bancárias').click(); pg.wait_for_timeout(400)
     pos = pg.evaluate("""() => { const li = document.querySelector('.lista-aj li.com-valor'); const v = li.querySelector('.lista-aj-valor').getBoundingClientRect(); const n = li.querySelector('.lista-aj-nome').getBoundingClientRect(); return [v.top < n.bottom + 30, v.right <= innerWidth]; }""")
     check('contas (celular): saldo ao lado do nome, dentro da tela', all(pos), pos)
     pg.close()
@@ -91,7 +94,7 @@ with sync_playwright() as p:
             ok = contraste(acc, acct) >= 4.5 and contraste(br, brt) >= 4.5 and contraste(acc, fundo) >= 4.5
             if not ok: check(f'contraste da paleta {c} ({tema})', False, (acc, acct, br, brt, fundo))
     check('paleta: contraste mínimo em 19 cores x 2 temas, inclusive extremas (texto sobre a cor e a cor sobre o fundo)', not any('contraste da paleta' in f for f in falhas))
-    cor(pg, '#7c3aed', 'claro')
+    cor(pg, '#7c3aed', 'claro'); pg.wait_for_timeout(500)  # a cor muda aos poucos
     mais = pg.evaluate("() => getComputedStyle(document.querySelector('.novo-rapido > svg')).backgroundColor")
     painel = pg.evaluate("() => getComputedStyle(document.querySelector('.horizonte')).backgroundImage")
     br = var(pg, '--broto')

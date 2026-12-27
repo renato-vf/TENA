@@ -1,9 +1,9 @@
 // Painel inicial: quanto tenho, quanto vou ter, quanto posso gastar e o que vence.
 import { useState } from 'react';
-import { AlertTriangle, ArrowRight, CalendarClock, Landmark, TrendingUp, Wallet, CheckCheck, CreditCard, HeartPulse, Scale, Target } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarClock, CalendarDays, Landmark, Receipt, TrendingUp, Wallet, CheckCheck, CreditCard, HeartPulse, Scale, Target } from 'lucide-react';
 import { store, useStore } from '../db/store';
 import { contas, lancView, marcarVariosPagos } from '../db/ops';
-import { gastosPorCategoria, livreParaGastar, projecaoDiaria, projecaoMeses, proximosVencimentos, resumoMes, saldoDisponivelHoje, saldoHoje } from '../db/calc';
+import { gastosPorCategoria, livreParaGastar, paraQueFalta, projecaoDiaria, projecaoMeses, proximosVencimentos, resumoMes, saldoDisponivelHoje, saldoHoje, semDados as nadaAinda } from '../db/calc';
 import { Horizonte, ValorGrande, useAberturaDoInicio } from '../ui/horizonte';
 import { GraficoBarrasMes } from '../ui/charts';
 import { Money, MoneyVivo, Progress, Semaforo, Vazio } from '../ui/kit';
@@ -20,6 +20,8 @@ import { cartoes, fatura, faturaAtual } from '../db/cartoes';
 import { addMonths } from '../lib/format';
 import { metas, progressoMeta } from '../db/metas';
 import { abrirTutorial, irPara } from '../ui/navegar';
+import { useDaTela } from '../ui/voltar';
+import { useCelular } from '../ui/celular';
 import { CartaoPrimeirosPassos } from './Tutorial';
 import { LembreteCopia } from './Copias';
 import { FechamentoDialog } from './Memorias';
@@ -35,8 +37,9 @@ const PESO: Record<Nivel, number> = { ruim: 0, atencao: 1, bom: 2, otimo: 3 };
 
 function Termometro() {
   const s = saudeFinanceira();
-  const [aberto, setAberto] = useState<string | null>(null);
-  const [todos, setTodos] = useState(false);
+  const celular = useCelular();
+  const [aberto, setAberto] = useDaTela<string | null>('saude-aberto', null);
+  const [todos, setTodos] = useDaTela('saude-todos', false);
   if (!s) return null;
   const r = 56;
   const pesam = [...s.indicadores].filter((i) => i.nivel === 'ruim' || i.nivel === 'atencao').sort((a, b) => PESO[a.nivel] - PESO[b.nivel]).slice(0, 2);
@@ -48,7 +51,7 @@ function Termometro() {
         <h3>Saúde financeira</h3>
         <Info titulo="Como a nota é calculada">Uma nota de 0 a 100 a partir de 6 indicadores: quanto sobra da renda, reserva de emergência, contas em atraso, renda presa em parcelas, dias no vermelho e uso do limite dos cartões. Toque num indicador para ver a dica.</Info>
         <span className="spacer" />
-        <button className="btn sm ghost" onClick={() => setTodos((v) => !v)} aria-expanded={todos}>{todos ? 'Ver menos' : 'Ver os 6 indicadores'}</button>
+        <button className="btn sm ghost" onClick={() => setTodos((v) => !v)} aria-expanded={todos}>{todos ? 'Ver menos' : celular ? 'Ver todos' : 'Ver os 6 indicadores'}</button>
       </div>
       <div className="saude-corpo">
         <div className="saude-nota">
@@ -151,6 +154,7 @@ function ComparacaoMes({ atual, antes, mes }: { atual: number; antes: number; me
 
 export function InicioScreen(props: { irMes: (ym?: string) => void; irExtrato: () => void }) {
   useStore();
+  const celular = useCelular();
   const [editar, setEditar] = useState<number | null>(null);
   const [simular, setSimular] = useState(false);
   const [encerrar, setEncerrar] = useState<number | null>(null);
@@ -180,7 +184,7 @@ export function InicioScreen(props: { irMes: (ym?: string) => void; irExtrato: (
   const abertura = useAberturaDoInicio();
   const fimMes = lastDay(ym);
   const pontos = projecaoDiaria(30, { semEntradasAbertas: livre.conservador, soDisponivel: true });
-  const semDados = vazio || (livre.livre === 0 && saldo === 0 && (!livre.minimo || livre.minimo.saldo === 0));
+  const semDados = nadaAinda(livre);
   const estado = semDados ? 'neutro' : livre.livre <= 0 ? 'aperto' : livre.porDia < 3000 ? 'atencao' : 'folga';
 
   const quando = (data: string) => {
@@ -198,12 +202,12 @@ export function InicioScreen(props: { irMes: (ym?: string) => void; irExtrato: (
         <div className="hz-topo">
           <div>
             <p className="hz-data">{DIA_EXTENSO[new Date(`${hoje}T12:00:00`).getDay()]}, {Number(hoje.slice(8))} de {monthName(ym).toLowerCase()}</p>
-            <h1>{dono ? `Olá, ${dono.split(' ')[0]}.` : 'Seu mês'}</h1>
+            <h1 data-titulo="Início">{dono ? `Olá, ${dono.split(' ')[0]}.` : 'Seu mês'}</h1>
           </div>
           <div className="hz-acoes">
-            <button className="btn hz-btn" onClick={() => setSimular(true)}><Scale size={16} />Posso comprar?</button>
-            <button className="btn hz-btn" onClick={props.irExtrato}>Extrato de {nomeMes}</button>
-            <button className="btn hz-btn principal" onClick={() => props.irMes()}>Abrir {nomeMes}</button>
+            <button className="btn hz-btn" onClick={() => setSimular(true)}><Scale size={16} /><span>Posso comprar?</span></button>
+            <button className="btn hz-btn" onClick={props.irExtrato}><Receipt size={16} className="so-celular-flex" /><span>Extrato de {nomeMes}</span></button>
+            <button className="btn hz-btn principal" onClick={() => props.irMes()}><CalendarDays size={16} className="so-celular-flex" /><span>Abrir {nomeMes}</span></button>
           </div>
         </div>
         <div className="hz-valor">
@@ -219,7 +223,7 @@ export function InicioScreen(props: { irMes: (ym?: string) => void; irExtrato: (
                 : livre.livre > 0
                   ? `Cerca de ${fmtBRL(livre.porDia)} por dia, sem o saldo ficar negativo.`
                   : livre.livre < 0 && livre.minimo
-                    ? `Faltam ${fmtBRL(-livre.livre)} para o saldo não ficar negativo até o fim do mês.`
+                    ? `Faltam ${fmtBRL(-livre.livre)} ${paraQueFalta(livre)} até o fim do mês.`
                     : `Sem folga: o saldo chega ao limite${livre.minimo ? ` em ${fmtDayMonth(livre.minimo.data)}` : ''}.`}
             </span>
           </p>
@@ -344,7 +348,7 @@ export function InicioScreen(props: { irMes: (ym?: string) => void; irExtrato: (
                 onClick={async () => {
                   const ok = await confirmar({
                     titulo: 'Marcar atrasados como pagos?',
-                    mensagem: `${plural(atrasados.length, 'lançamento atrasado será marcado', 'lançamentos atrasados serão marcados')} como pago(s), cada um na data do vencimento.`,
+                    mensagem: `${plural(atrasados.length, 'lançamento atrasado será marcado como pago', 'lançamentos atrasados serão marcados como pagos')}, na data de cada vencimento.`,
                     confirmar: 'Marcar como pagos',
                   });
                   if (ok) {
@@ -417,15 +421,15 @@ export function InicioScreen(props: { irMes: (ym?: string) => void; irExtrato: (
         </div>
       </div>
       <div className={`grid ${temResumo ? 'grid-2' : ''}`}>
-        <div className="card">
+        {!semDados && <div className="card">
           <div className="card-head">
             <h3>Saldo previsto no fim de cada mês</h3>
-            <Info>Conta tudo o que já está lançado, inclusive contas fixas e parcelas futuras. Passe o mouse ou toque numa barra para ver o valor.</Info>
+            <Info>Conta tudo o que já está lançado, inclusive contas fixas e parcelas futuras. {celular ? 'Toque' : 'Passe o mouse ou toque'} numa barra para ver o valor.</Info>
           </div>
           <div className="card-pad">
             <GraficoBarrasMes titulo="Saldo previsto no fim de cada mês" itens={projecao.map((p) => ({ ym: p.ym, valor: p.saldo, destaque: p.ym === ym }))} />
           </div>
-        </div>
+        </div>}
         <ResumoCartoesMetas />
       </div>
       {editar !== null && <LancamentoDialog id={editar} onClose={() => setEditar(null)} />}

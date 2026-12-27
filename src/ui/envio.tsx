@@ -10,6 +10,7 @@ import { baixar, copiaParaEnviar } from '../db/file';
 import { isEncrypted } from '../db/crypto';
 import { registrarCopiaFeita, ultimoBackup } from '../db/backup';
 import { APARELHO } from '../db/aparelho';
+import { ondeArquivo } from './celular';
 import { fmtTime } from '../lib/format';
 
 export function EnvioHost() {
@@ -123,7 +124,7 @@ function EnviarCopia({ onClose }: { onClose: () => void }) {
           </div>
           <p className="small muted">
             {ultima ? `Última cópia enviada ${quando(ultima)}.` : 'Nenhuma cópia enviada ainda.'} É uma cópia: o que mudar nela fora daqui não volta
-            sozinho para o {APARELHO}. Para trazer de volta, use Arquivo › Importar planilha.
+            sozinho para o {APARELHO}. Para trazer de volta, use {ondeArquivo()} › Importar{ondeArquivo() === 'Menu' ? '' : ' planilha'}.
           </p>
         </div>
       )}

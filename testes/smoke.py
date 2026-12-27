@@ -1,9 +1,10 @@
 import sys
 from playwright.sync_api import sync_playwright
-url = '' + (__import__('pathlib').Path(__file__).resolve().parents[1] / 'dist' / 'index.html').as_uri() + ''
-out = str(__import__('pathlib').Path(__file__).with_name('saida'))
+from base import APP, CHROME, SAIDA
+url = APP
+out = SAIDA
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 1400, 'height': 900})
     logs = []
     pg.on('console', lambda m: logs.append(f'{m.type}: {m.text}') if m.type in ('error','warning') else None)

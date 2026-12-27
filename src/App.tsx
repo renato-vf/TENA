@@ -1,7 +1,7 @@
 // Estrutura do app: menu lateral, barra de cima (arquivo, salvar, desfazer) e telas.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  BarChart3, BellRing, BookHeart, CalendarDays, ChevronDown, CircleHelp, CreditCard, Download, Eye, EyeOff, FileDown, FilePlus2, FileSpreadsheet, FolderOpen, Home, Landmark, LayoutList, LogOut, Plus, Printer, Receipt, Redo2, Repeat, Save, Search, Settings, Share, ShieldCheck, Sparkles, Target, Undo2,
+  BarChart3, BellRing, BookHeart, CalendarDays, ChevronDown, ChevronLeft, CircleHelp, CreditCard, Download, Eye, EyeOff, FileDown, FilePlus2, FileSpreadsheet, FileText, FolderOpen, Home, Landmark, LayoutList, LogOut, Plus, Printer, Receipt, Redo2, Repeat, Save, Search, Settings, Share, ShieldCheck, Sparkles, Target, Undo2,
 } from 'lucide-react';
 import { store, useStore } from './db/store';
 import { abrirArquivo, fechar, guardarNoAparelho, salvar, salvarComo, salvarExportacao } from './db/file';
@@ -9,8 +9,16 @@ import { APARELHO, MODO_APARELHO, NESTE } from './db/aparelho';
 import { EnvioHost } from './ui/envio';
 import { montarCsv, montarExcel } from './xlsx/exportar';
 import { DialogHost, Toasts } from './ui/host';
-import { Logo, Menu, Modal } from './ui/kit';
+import { Logo, Menu, Modal, type MenuItem } from './ui/kit';
 import { PalavraTena } from './ui/marca';
+import { aplicarAparencia } from './ui/aparencia';
+import { ehCelular, ondeArquivo, useCelular } from './ui/celular';
+import { entrarDeslizando, voltarAgora } from './ui/gestos';
+import { ehToque } from './ui/teclado';
+import { Doca, Painel } from './ui/painel';
+import { enviarPdf, montaPdf } from './ui/pdf';
+import { pdfExtrato } from './pdf/documentos';
+import { esquecerDaTela, esquecerVisitas, sairDaTela, useTemVolta } from './ui/voltar';
 import { fazerCopiaAgora } from './screens/Copias';
 import { escolher, pedirEnvio, toast } from './ui/servicos';
 import { Boasvindas } from './screens/Boasvindas';
@@ -29,12 +37,12 @@ import { AssistenteScreen } from './screens/Assistente';
 import { encerrarAutomaticamente } from './db/anos';
 import { gerarIcs } from './lib/ics';
 import { abrirTutorial, limparRetomada, lugarAtual, lugarARetomar, type Tela } from './ui/navegar';
-import { aplicarPaleta, limparPaleta, PALETA_MARCA, paletaDestaque } from './ui/cores';
 import { Tutorial, type PassoId } from './screens/Tutorial';
 import { Busca } from './screens/Busca';
 import { LancamentoDialog } from './screens/LancamentoDialog';
 import { mesFechado } from './db/ops';
 import { addMonths, currentYm, fmtTime, safeFileName } from './lib/format';
+import { VERSAO } from './lib/versao';
 
 function lerPrivado(): boolean {
   try {
@@ -44,24 +52,15 @@ function lerPrivado(): boolean {
   }
 }
 
-function aplicarAparencia() {
-  const root = document.documentElement;
-  if (!store.isOpen) {
-    root.dataset.theme = window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    root.dataset.fonte = 'normal';
-    limparPaleta();
-    return;
+/** Diz "sim" só na primeira vez (guardado no aparelho); sem onde guardar, nunca. */
+function lembrarUmaVez(chave: string): boolean {
+  try {
+    if (localStorage.getItem(chave)) return false;
+    localStorage.setItem(chave, '1');
+    return true;
+  } catch {
+    return false;
   }
-  const tema = store.meta('tema');
-  const escuro = tema === 'escuro' || (tema === 'sistema' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
-  root.dataset.theme = escuro ? 'dark' : 'light';
-  root.dataset.fonte = store.meta('fonte');
-  // Cor da marca (petróleo; no escuro, o verde da folha) ou a paleta montada a partir da cor escolhida.
-  // Cores padrão de versões antigas (azul e verde-água) só valem como escolha se a pessoa escolheu de fato.
-  const d = (store.meta('destaque') || '').toLowerCase();
-  const escolhida = store.meta('destaque_escolhido') === '1';
-  const marca = !d || d === '#02505b' || (!escolhida && ['#0f766e', '#2563eb'].includes(d));
-  aplicarPaleta(marca ? PALETA_MARCA[escuro ? 'escuro' : 'claro'] : paletaDestaque(d, escuro));
 }
 
 /** Antes de trocar de planilha: oferece salvar o que mudou. */
@@ -114,28 +113,32 @@ async function exportarAgenda() {
 }
 
 function Ajuda({ onClose }: { onClose: () => void }) {
+  const celular = useCelular();
   return (
-    <Modal titulo="Como usar o Tena" onClose={onClose} largo rodape={<>
-      <button className="btn" onClick={() => abrirTutorial()}>Abrir o tutorial de primeiros passos</button>
+    <Modal titulo="Como usar o Tena" onClose={onClose} semRascunho largo rodape={<>
+      <button className="btn" onClick={() => abrirTutorial()}>{celular ? 'Ver o tutorial' : 'Abrir o tutorial de primeiros passos'}</button>
       <span className="spacer" />
       <button className="btn primary" onClick={onClose}>Entendi</button>
     </>}>
-      <div className="col small" style={{ gap: '0.75rem', lineHeight: 1.6 }}>
-        <p><b>1. Lance o que entra e o que sai.</b> O botão <b>+ Novo lançamento</b> (ou a tecla <b>N</b>) funciona em qualquer tela. Ao escrever a descrição, o Tena sugere os lançamentos que você já fez: escolha um e ele preenche o resto. Na tela <b>Mês</b>, cada seção também tem o botão <b>Adicionar</b>. Marque <b>todo mês</b> para contas que se repetem. Prefere ver por dia? Use <b>Calendário</b>, no alto do Mês. Tem o código do boleto ou do Pix? Em <b>Novo lançamento</b>, use <b>Colar código</b>: o valor e o vencimento são preenchidos sozinhos.</p>
-        <p><b>Tena AI.</b> Prefere escrever do seu jeito? Na aba <b>Tena AI</b>, conte o que aconteceu: "abasteci o carro, 150 no crédito do Nubank", "recebi 800 do cachê", "luz 230 vence dia 10". Ele lança, dá baixa ("paguei a fatura") e responde perguntas como "quanto posso gastar?" ou "o que vence esta semana?". Cada resposta mostra o que foi feito, com <b>Desfazer</b> e <b>Editar</b>. Ele funciona sem internet e aprende com os seus lançamentos a categoria de cada gasto.</p>
+      <div className="col small ajuda" style={{ gap: '0.75rem', lineHeight: 1.6 }}>
+        {celular && (
+          <p><b>Andar pelo Tena.</b> O botão <b>Menu</b>, embaixo, abre todas as telas e as ações da planilha. O <b>+</b> lança um gasto ou uma entrada de qualquer lugar. Para voltar, arraste da borda esquerda para o meio ou toque em <b>‹</b>. As janelas também fecham quando você puxa o título para baixo.</p>
+        )}
+        <p><b>1. Lance o que entra e o que sai.</b> {celular ? <>O <b>+</b> funciona em qualquer tela.</> : <>O botão <b>+ Novo lançamento</b> (ou a tecla <b>N</b>) funciona em qualquer tela.</>} Ao escrever a descrição, o Tena sugere os lançamentos que você já fez: escolha um e ele preenche o resto. Na tela <b>Mês</b>, cada seção também tem o botão <b>Adicionar</b>. Marque <b>todo mês</b> para contas que se repetem. Prefere ver por dia? Use <b>Calendário</b>, no alto do Mês. Tem o código do boleto ou do Pix? Em <b>{celular ? 'Novo gasto' : 'Novo lançamento'}</b>, use <b>Colar código</b>: o valor e o vencimento são preenchidos sozinhos.</p>
+        <p><b>Tena AI.</b> Prefere escrever do seu jeito? {celular ? 'Em' : 'Na aba'} <b>Tena AI</b>, conte o que aconteceu: "abasteci o carro, 150 no crédito do Nubank", "recebi 800 do cachê", "luz 230 vence dia 10". Ele lança, dá baixa ("paguei a fatura") e responde perguntas como "quanto posso gastar?" ou "o que vence esta semana?". Cada resposta mostra o que foi feito, com <b>Desfazer</b> e <b>Editar</b>. Ele funciona sem internet e aprende com os seus lançamentos a categoria de cada gasto.</p>
         <p><b>2. Cartões.</b> Cadastre o cartão com o dia do fechamento e do vencimento e lance cada compra uma vez (à vista, parcelada ou todo mês). As parcelas vão para as faturas certas e cada fatura entra sozinha no mês, no extrato e no ano.</p>
         <p><b>3. Financiamentos.</b> Informe a parcela, o total de parcelas, quantas já pagou e quanto falta pagar hoje (o valor de quitação que o banco mostra). As parcelas entram sozinhas nos meses e o Tena simula quanto você economiza adiantando.</p>
         <p><b>4. Metas.</b> Crie a reserva de emergência e outros objetivos. O valor mensal entra como "Guardar dinheiro" e já sai do quanto você pode gastar.</p>
-        <p><b>5. Veja quanto pode gastar.</b> O <b>Início</b> mostra o livre para gastar e o Horizonte (passe o mouse ou o dedo para ver o saldo de cada dia), a saúde financeira e o botão <b>Posso comprar?</b>, que testa uma compra sem gravar nada. Os números com uma setinha mostram os detalhes ao passar o mouse ou tocar, e o <b>ⓘ</b> explica cada coisa. Logo abaixo do número grande fica o <b>Em conta hoje</b>, que muda quando você dá baixa numa conta. O livre para gastar muitas vezes não muda: ele já contava com as contas do mês. Em <b>Saldo hoje</b>, o botão <b>Conferir</b> iguala o saldo ao do banco.</p>
-        <p><b>6. Memórias.</b> Cada ano fica guardado na aba <b>Memórias</b>. Em janeiro, o Tena avisa para encerrar o ano anterior (se você não fizer, ele encerra sozinho depois de 31 de janeiro). Ano encerrado não muda mais, mas dá para rever tudo, tirar o extrato e gerar o relatório do ano ou de um semestre em PDF, com um plano para o próximo período.</p>
+        <p><b>5. Veja quanto pode gastar.</b> O <b>Início</b> mostra o livre para gastar e o Horizonte ({celular ? 'passe o dedo' : 'passe o mouse ou o dedo'} para ver o saldo de cada dia), a saúde financeira e o botão <b>Posso comprar?</b>, que testa uma compra sem gravar nada. Os números com uma setinha mostram os detalhes ao {celular ? '' : 'passar o mouse ou '}tocar, e o <b>ⓘ</b> explica cada coisa. Logo abaixo do número grande fica o <b>Em conta hoje</b>, que muda quando você dá baixa numa conta. O livre para gastar muitas vezes não muda: ele já contava com as contas do mês. Em <b>Saldo hoje</b>, o botão <b>Conferir</b> iguala o saldo ao do banco.</p>
+        <p><b>6. Memórias.</b> Cada ano fica guardado {celular ? 'em' : 'na aba'} <b>Memórias</b>. Em janeiro, o Tena avisa para encerrar o ano anterior (se você não fizer, ele encerra sozinho depois de 31 de janeiro). Ano encerrado não muda mais, mas dá para rever tudo, tirar o extrato e gerar o relatório do ano ou de um semestre em PDF, com um plano para o próximo período.</p>
         {MODO_APARELHO && (
-          <p><b>7. No {APARELHO}.</b> A planilha fica guardada dentro do app, {NESTE}, e é salva sozinha a cada mudança. Para levar ao computador ou ter uma cópia guardada, use <b>Arquivo › Enviar cópia</b>: ela vai pelo menu de compartilhar (Google Drive, WhatsApp, Arquivos). Para trazer uma planilha do computador, use <b>Arquivo › Importar planilha</b>. Apagar o ícone do Tena apaga os dados junto, então envie uma cópia de vez em quando.</p>
+          <p><b>7. No {APARELHO}.</b> A planilha fica guardada dentro do app, {NESTE}, e é salva sozinha a cada mudança. Para levar ao computador ou ter uma cópia guardada, use <b>{ondeArquivo()} › Enviar cópia</b>: ela vai pelo menu de compartilhar (Google Drive, WhatsApp, Arquivos). Para trazer uma planilha do computador, use <b>{ondeArquivo()} › Importar{celular ? '' : ' planilha'}</b>. Apagar o ícone do Tena apaga os dados junto, então envie uma cópia de vez em quando.</p>
         )}
         <p><b>{MODO_APARELHO ? '8. No computador.' : '7. Salve o arquivo.'}</b> Tudo fica num arquivo <b>.tena</b>. No Chrome e no Edge, ele é salvo sozinho no mesmo arquivo. Para usar em outro computador, leve no pendrive ou guarde numa pasta do <b>Google Drive</b>: abra o <b>Tena.html</b> e depois o arquivo. Se a planilha mudar no outro computador enquanto está aberta aqui, o Tena avisa. Arquivos antigos (.compasso) também abrem.</p>
-        <p><b>Busca rápida:</b> Ctrl+K (ou a lupa no topo) acha qualquer conta ou compra pelo nome, leva a qualquer tela e faz as ações mais usadas.</p>
-        {!MODO_APARELHO && <p><b>Atalhos:</b> N novo lançamento · Ctrl+K buscar · Ctrl+S salvar · Ctrl+Shift+S salvar como · Ctrl+O abrir · Ctrl+Z desfazer · Ctrl+Y refazer · Alt+← / Alt+→ mês anterior / próximo.</p>}
+        <p><b>Busca rápida.</b> {celular ? 'A lupa, no alto,' : 'Ctrl+K (ou a lupa no topo)'} acha qualquer conta ou compra pelo nome, leva a qualquer tela e faz as ações mais usadas.</p>
+        {!MODO_APARELHO && !celular && <p><b>Atalhos:</b> N novo lançamento · Ctrl+K buscar · Ctrl+S salvar · Ctrl+Shift+S salvar como · Ctrl+O abrir · Ctrl+Z desfazer · Ctrl+Y refazer · Alt+← / Alt+→ mês anterior / próximo.</p>}
         <p className="muted">Seus dados não saem do seu {MODO_APARELHO ? 'aparelho' : 'computador'}: o Tena não usa internet. Para proteger o arquivo, defina uma senha em Configurações › Senha e arquivo. O olho na barra de cima esconde os valores quando alguém está olhando.</p>
-        <p className="muted" style={{ textAlign: 'center' }}>Tena, versão 5.3 · O nome é uma homenagem à Tena.</p>
+        <p className="muted" style={{ textAlign: 'center' }}>Tena, versão {VERSAO} · O nome é uma homenagem à Tena.</p>
       </div>
     </Modal>
   );
@@ -152,6 +155,11 @@ function SaveState() {
   return <span className="save-state"><span className="dot" style={{ color: 'var(--good)' }} />Salvo{store.lastSavedAt ? ` às ${fmtTime(store.lastSavedAt)}` : ''}</span>;
 }
 
+/** Desfaz a última mudança; o aviso oferece voltar atrás (no celular, ele é o "Refazer"). */
+function desfazer() {
+  if (store.undo()) toast('Desfeito.', 'ok', { rotulo: 'Refazer', fn: () => store.redo() && toast('Refeito.') });
+}
+
 /** Seção onde um lançamento rápido cai por padrão: a de gastos do dia a dia. */
 function secaoDeGastoPadrao(): number | undefined {
   const v = store.value(
@@ -163,8 +171,14 @@ function secaoDeGastoPadrao(): number | undefined {
 
 function Shell() {
   useStore();
+  const celular = useCelular();
+  const temVolta = useTemVolta();
   const telaInicial = (store.meta('tela_inicial') as Tela) || 'inicio';
-  const [retorno] = useState(lugarARetomar);
+  const [retorno] = useState(() => {
+    esquecerVisitas(); // planilha nova na tela: o que foi visitado na outra não vale mais
+    return lugarARetomar();
+  });
+  const [painel, setPainel] = useState(false);
   const [busca, setBusca] = useState(false);
   const [novoRapido, setNovoRapido] = useState(false);
   const [tela, setTela] = useState<Tela>(retorno?.tela ?? telaInicial);
@@ -177,6 +191,28 @@ function Shell() {
     lugarAtual.ym = ym;
     lugarAtual.ano = ano;
   }, [tela, ym, ano]);
+  const onde = useRef({ tela, ym, ano });
+  onde.current = { tela, ym, ano };
+  /** Como a próxima tela chega: em cascata (pelo menu), empurrando a anterior (por um botão da página) ou parada (na volta). */
+  const chegada = useRef<'cascata' | 'empurra' | 'volta'>('cascata');
+  /** Vai para uma tela (e, se for o caso, para um mês), guardando a volta para onde a pessoa está. */
+  const abrir = useCallback((t: Tela, mes?: string, peloMenu = false) => {
+    const de = onde.current;
+    if (t !== de.tela) {
+      sairDaTela(() => {
+        chegada.current = 'volta';
+        setTela(de.tela);
+        setYm(de.ym);
+        setAno(de.ano);
+      });
+      chegada.current = peloMenu || !ehCelular() ? 'cascata' : 'empurra';
+      setTela(t);
+    }
+    if (mes) setYm(mes);
+    window.scrollTo?.(0, 0);
+  }, []);
+  // Conta as vezes em que se pediu a tela onde já se está (ex.: "Ver cartão" dentro de Cartões): ela abre de novo.
+  const [vez, setVez] = useState(0);
   const [ajuda, setAjuda] = useState(false);
   const [privado, setPrivado] = useState(lerPrivado);
   const [tutorial, setTutorial] = useState<PassoId | null>(() => (store.meta('tutorial', '') === 'pendente' && !store.file.isExample ? 'inicio' : null));
@@ -202,6 +238,16 @@ function Shell() {
   }, []);
   const simples = store.meta('modo') === 'simples';
 
+  // Na primeira vez em que há para onde voltar, conta do gesto (uma vez só por aparelho).
+  useEffect(() => {
+    if (!celular || !temVolta || !ehToque()) return;
+    const timer = window.setTimeout(() => {
+      if (document.querySelector('.overlay, .painel-fundo') || !lembrarUmaVez('tena:dica-voltar')) return;
+      toast('Para voltar, arraste da borda esquerda para o meio.', 'info', undefined, 5000);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [celular, temVolta]);
+
   useEffect(() => {
     document.documentElement.dataset.privado = privado ? '1' : '';
     try {
@@ -214,17 +260,18 @@ function Shell() {
   useEffect(() => {
     const ir = (e: Event) => {
       const t = (e as CustomEvent<Tela>).detail;
-      if (t) setTela(t);
-      window.scrollTo?.(0, 0);
+      if (!t) return;
+      if (t === onde.current.tela) {
+        esquecerDaTela();
+        setVez((v) => v + 1);
+      }
+      abrir(t);
     };
     window.addEventListener('tena:ir', ir);
     return () => window.removeEventListener('tena:ir', ir);
-  }, []);
+  }, [abrir]);
 
-  const irMes = useCallback((m?: string) => {
-    if (m) setYm(m);
-    setTela('mes');
-  }, []);
+  const irMes = useCallback((m?: string) => abrir('mes', m), [abrir]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -250,7 +297,7 @@ function Shell() {
         })();
       } else if (!digitando && ctrl && e.key.toLowerCase() === 'z' && !e.shiftKey) {
         e.preventDefault();
-        if (store.undo()) toast('Desfeito.');
+        desfazer();
       } else if (!digitando && ctrl && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
         e.preventDefault();
         if (store.redo()) toast('Refeito.');
@@ -262,6 +309,36 @@ function Shell() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [tela]);
+
+  // Celular: quando o título da página passa por baixo da barra de cima, ele aparece nela.
+  const topo = useRef<HTMLDivElement>(null);
+  const tituloNoTopo = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!celular) return;
+    const raiz = document.documentElement;
+    let quadro = 0;
+    const ver = () => {
+      quadro = 0;
+      const pagina = document.querySelector('.main > .content');
+      const t = pagina?.querySelector<HTMLElement>('.mes-titulo') ?? pagina?.querySelector<HTMLElement>('h1');
+      const passou = t ? t.getBoundingClientRect().bottom < (topo.current?.getBoundingClientRect().bottom ?? 60) - 6 : window.scrollY > 90;
+      // Nas telas de um mês ou de um ano, o título grande é a data: a barra diz de que tela se trata.
+      const nome = t?.classList.contains('mes-titulo') ? { mes: 'Mês', extrato: 'Extrato', ano: 'Ano' }[tela as string] : undefined;
+      const completo = pagina?.querySelector<HTMLElement>('[data-titulo]')?.dataset.titulo || t?.textContent || '';
+      if (tituloNoTopo.current && (passou || nome)) tituloNoTopo.current.textContent = passou ? completo : nome!;
+      raiz.classList.toggle('rolou', passou || !!nome);
+    };
+    const agendar = () => {
+      if (!quadro) quadro = requestAnimationFrame(ver);
+    };
+    ver();
+    window.addEventListener('scroll', agendar, { passive: true });
+    return () => {
+      cancelAnimationFrame(quadro);
+      window.removeEventListener('scroll', agendar);
+      raiz.classList.remove('rolou');
+    };
+  }, [celular, tela]);
 
   const nav: { id: Tela; rotulo: string; icone: JSX.Element; simples?: boolean }[] = [
     { id: 'inicio', rotulo: 'Início', icone: <Home size={19} />, simples: true },
@@ -277,9 +354,48 @@ function Shell() {
     { id: 'fixas', rotulo: 'Fixas e parcelas', icone: <Repeat size={19} /> },
   ];
 
+  const telas = nav.filter((n) => !simples || n.simples);
+
   const novo = async () => {
     if (await podeSair()) fechar();
   };
+  const abrirOutra = () => void abrirArquivo().catch((e) => toast(String(e?.message ?? e), 'erro'));
+
+  // O que dá para fazer com a planilha: no computador, no menu "Arquivo"; no celular, dentro do botão "Menu".
+  const acoes: MenuItem[] = [
+    { titulo: 'Planilha' },
+    ...(MODO_APARELHO
+      ? [
+          { label: 'Enviar cópia (.tena)…', curto: 'Enviar cópia', icon: <Share size={16} />, onClick: () => pedirEnvio() },
+          { label: 'Importar planilha…', curto: 'Importar', icon: <FolderOpen size={16} />, onClick: abrirOutra },
+          { label: 'Trocar de planilha…', curto: 'Trocar planilha', icon: <FilePlus2 size={16} />, onClick: novo },
+        ]
+      : [
+          { label: 'Nova planilha…', curto: 'Nova planilha', icon: <FilePlus2 size={16} />, onClick: novo },
+          { label: 'Abrir…  (Ctrl+O)', curto: 'Abrir', icon: <FolderOpen size={16} />, onClick: async () => { if (await podeSair()) abrirOutra(); } },
+          { label: 'Salvar  (Ctrl+S)', curto: 'Salvar', icon: <Save size={16} />, onClick: () => void salvar() },
+          { label: 'Salvar como…', curto: 'Salvar como', icon: <FileDown size={16} />, onClick: () => void salvarComo() },
+        ]),
+    { separador: true },
+    { titulo: 'Exportar' },
+    { label: 'Excel (.xlsx)…', curto: 'Excel', icon: <FileSpreadsheet size={16} />, onClick: () => void exportarExcel(Number(ym.slice(0, 4))) },
+    {
+      label: 'CSV (todos os lançamentos)', curto: 'CSV', icon: <Download size={16} />,
+      onClick: () => void salvarExportacao(new Blob([montarCsv()], { type: 'text/csv;charset=utf-8' }), `${safeFileName(store.meta('nome'))}.csv`, 'Planilha CSV', 'text/csv', '.csv'),
+    },
+    montaPdf()
+      ? { label: 'Extrato do mês em PDF', curto: 'Extrato em PDF', icon: <FileText size={16} />, onClick: () => enviarPdf(() => pdfExtrato(ym)) }
+      : { label: 'Imprimir extrato / PDF', curto: 'Extrato em PDF', icon: <Printer size={16} />, onClick: () => { abrir('extrato'); setTimeout(() => window.print(), 350); } },
+    { label: 'Lembretes na agenda (.ics)…', curto: 'Lembretes', icon: <BellRing size={16} />, onClick: () => void exportarAgenda() },
+    ...(MODO_APARELHO
+      ? []
+      : [
+          { separador: true },
+          { label: 'Fazer cópia de segurança agora', curto: 'Cópia de segurança', icon: <ShieldCheck size={16} />, onClick: () => void fazerCopiaAgora() },
+          { separador: true },
+          { label: 'Fechar planilha', curto: 'Fechar planilha', icon: <LogOut size={16} />, onClick: novo },
+        ]),
+  ];
 
   // Destaque do menu: uma "pílula" elástica que vai até o item ativo. Cada borda anda sozinha:
   // a da frente chega primeiro e a de trás alcança depois, então a pílula estica e volta.
@@ -331,15 +447,17 @@ function Shell() {
       window.removeEventListener('resize', medir);
       cancelAnimationFrame(raf);
     };
-  }, [tela, simples]);
+  }, [tela, simples, celular]);
   // Cascata: ao trocar de tela, os blocos chegam um logo depois do outro (rápido e sem desfoque).
   // Quem já tem a própria animação de entrada fica de fora, para nada animar duas vezes.
   useLayoutEffect(() => {
     const conteudo = document.querySelector<HTMLElement>('.main > .content');
-    if (!conteudo) return;
+    const modo = chegada.current;
+    chegada.current = 'cascata';
+    if (!conteudo || modo === 'volta' || (modo === 'empurra' && entrarDeslizando())) return;
     const blocos: HTMLElement[] = [];
     for (const filho of Array.from(conteudo.children) as HTMLElement[]) {
-      if (filho.matches('.ia-entrada, .ia-fim, .overlay, .modal')) continue;
+      if (filho.matches('.ia-entrada, .ia-fim, .overlay')) continue;
       if (filho.classList.contains('grid')) blocos.push(...(Array.from(filho.children) as HTMLElement[]));
       else blocos.push(filho);
     }
@@ -361,13 +479,13 @@ function Shell() {
   }, [tela]);
 
   useEffect(() => {
-    // Leva o item ativo para a vista na barra de baixo do celular.
+    // Telas baixas: leva o item ativo para a vista no menu do lado.
     lateral.current?.querySelector('.nav-item.active')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }, [tela]);
 
   return (
     <div className="app">
-      <aside className="sidebar" ref={lateral}>
+      {!celular && <aside className="sidebar" ref={lateral}>
         <span
           className="nav-pill"
           aria-hidden="true"
@@ -386,14 +504,14 @@ function Shell() {
           <Plus size={19} strokeWidth={2.4} />
           <span className="nav-label">Novo lançamento</span>
         </button>
-        {nav.filter((n) => !simples || n.simples).map((n) => (
-          <button key={n.id} className={`nav-item ${tela === n.id ? 'active' : ''}`} onClick={() => setTela(n.id)} title={n.rotulo}>
+        {telas.map((n) => (
+          <button key={n.id} className={`nav-item ${tela === n.id ? 'active' : ''}`} onClick={() => abrir(n.id, undefined, true)} title={n.rotulo}>
             {n.icone}
             <span className="nav-label">{n.rotulo}</span>
           </button>
         ))}
         <div className="nav-sep" />
-        <button className={`nav-item ${tela === 'config' ? 'active' : ''}`} onClick={() => setTela('config')} title="Configurações">
+        <button className={`nav-item ${tela === 'config' ? 'active' : ''}`} onClick={() => abrir('config', undefined, true)} title="Configurações">
           <Settings size={19} />
           <span className="nav-label">Configurações</span>
         </button>
@@ -402,12 +520,16 @@ function Shell() {
           <span className="nav-label">Como usar</span>
         </button>
         <div className="sidebar-foot">Privado por natureza. Simples por escolha.</div>
-      </aside>
+      </aside>}
 
       <main className="main">
-        <div className="topbar">
+        {celular && <div className="borda-topo no-print" aria-hidden="true" />}
+        <div className="topbar" ref={topo}>
           <div className="grow row" style={{ minWidth: 0 }}>
-            <span className="topbar-marca" aria-hidden="true"><Logo size={30} /></span>
+            {celular && (temVolta
+              ? <button className="icon-btn topbar-volta" onClick={voltarAgora} aria-label="Voltar"><ChevronLeft size={27} strokeWidth={2.3} /></button>
+              : <span className="topbar-marca" aria-hidden="true"><Logo size={32} /></span>)}
+            {celular && <span className="topbar-titulo" aria-hidden="true" ref={tituloNoTopo} />}
             <span className="bold ellipsis" title={store.file.fileName}>{store.file.fileName}</span>
             <SaveState />
           </div>
@@ -417,63 +539,38 @@ function Shell() {
           <button className="icon-btn" onClick={() => setPrivado((v) => !v)} title={privado ? 'Mostrar os valores' : 'Esconder os valores (para quando alguém estiver olhando)'} aria-label={privado ? 'Mostrar valores' : 'Esconder valores'} aria-pressed={privado}>
             {privado ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
-          <button className="icon-btn" onClick={() => store.undo() && toast('Desfeito.')} disabled={!store.canUndo} title="Desfazer (Ctrl+Z)" aria-label="Desfazer">
-            <Undo2 size={18} />
-          </button>
-          <button className="icon-btn" onClick={() => store.redo() && toast('Refeito.')} disabled={!store.canRedo} title="Refazer (Ctrl+Y)" aria-label="Refazer">
-            <Redo2 size={18} />
-          </button>
+          {(!celular || store.canUndo) && (
+            <button className="icon-btn topbar-desfazer" onClick={desfazer} disabled={!store.canUndo} title="Desfazer (Ctrl+Z)" aria-label="Desfazer">
+              <Undo2 size={18} />
+            </button>
+          )}
+          {!celular && (
+            <button className="icon-btn" onClick={() => store.redo() && toast('Refeito.')} disabled={!store.canRedo} title="Refazer (Ctrl+Y)" aria-label="Refazer">
+              <Redo2 size={18} />
+            </button>
+          )}
           {!MODO_APARELHO && (
             <button className="btn primary sm" onClick={() => void salvar()} title="Salvar (Ctrl+S)">
               <Save size={16} /> Salvar
             </button>
           )}
-          <Menu
-            trigger={(abrir) => (
-              <button className="btn sm" onClick={abrir}>
-                Arquivo <ChevronDown size={15} />
-              </button>
-            )}
-            itens={[
-              { titulo: 'Planilha' },
-              ...(MODO_APARELHO
-                ? [
-                    { label: 'Enviar cópia (.tena)…', icon: <Share size={16} />, onClick: () => pedirEnvio() },
-                    { label: 'Importar planilha…', icon: <FolderOpen size={16} />, onClick: () => void abrirArquivo().catch((e) => toast(String(e?.message ?? e), 'erro')) },
-                    { label: 'Trocar de planilha…', icon: <FilePlus2 size={16} />, onClick: novo },
-                  ]
-                : [
-                    { label: 'Nova planilha…', icon: <FilePlus2 size={16} />, onClick: novo },
-                    { label: 'Abrir…  (Ctrl+O)', icon: <FolderOpen size={16} />, onClick: async () => { if (await podeSair()) await abrirArquivo().catch((e) => toast(String(e?.message ?? e), 'erro')); } },
-                    { label: 'Salvar  (Ctrl+S)', icon: <Save size={16} />, onClick: () => void salvar() },
-                    { label: 'Salvar como…', icon: <FileDown size={16} />, onClick: () => void salvarComo() },
-                  ]),
-              { separador: true },
-              { titulo: 'Exportar' },
-              { label: 'Excel (.xlsx)…', icon: <FileSpreadsheet size={16} />, onClick: () => void exportarExcel(Number(ym.slice(0, 4))) },
-              {
-                label: 'CSV (todos os lançamentos)', icon: <Download size={16} />,
-                onClick: () => void salvarExportacao(new Blob([montarCsv()], { type: 'text/csv;charset=utf-8' }), `${safeFileName(store.meta('nome'))}.csv`, 'Planilha CSV', 'text/csv', '.csv'),
-              },
-              { label: 'Imprimir extrato / PDF', icon: <Printer size={16} />, onClick: () => { setTela('extrato'); setTimeout(() => window.print(), 350); } },
-              { label: 'Lembretes na agenda (.ics)…', icon: <BellRing size={16} />, onClick: () => void exportarAgenda() },
-              ...(MODO_APARELHO
-                ? []
-                : [
-                    { separador: true },
-                    { label: 'Fazer cópia de segurança agora', icon: <ShieldCheck size={16} />, onClick: () => void fazerCopiaAgora() },
-                    { separador: true },
-                    { label: 'Fechar planilha', icon: <LogOut size={16} />, onClick: novo },
-                  ]),
-            ]}
-          />
+          {!celular && (
+            <Menu
+              trigger={(abrirMenu) => (
+                <button className="btn sm" onClick={abrirMenu}>
+                  Arquivo <ChevronDown size={15} />
+                </button>
+              )}
+              itens={acoes}
+            />
+          )}
         </div>
 
         {store.file.isExample && (
           <div className="alerta info no-print" style={{ margin: '1rem 1.5rem 0' }}>
             <Sparkles size={18} />
-            <span className="grow">Este é um <b>exemplo com dados fictícios</b>. Mexa à vontade: nada aqui é salvo.</span>
-            <button className="btn primary sm" onClick={novo}>Criar minha planilha</button>
+            <span className="grow">{celular ? <><b>Exemplo</b> com dados fictícios. Nada aqui é salvo.</> : <>Este é um <b>exemplo com dados fictícios</b>. Mexa à vontade: nada aqui é salvo.</>}</span>
+            <button className="btn primary sm" onClick={novo}>{celular ? 'Criar a minha' : 'Criar minha planilha'}</button>
           </div>
         )}
         {!store.file.isExample && !store.file.handle && !MODO_APARELHO && (
@@ -484,19 +581,40 @@ function Shell() {
           </div>
         )}
 
-        {tela === 'inicio' && <InicioScreen irMes={irMes} irExtrato={() => { setYm(currentYm()); setTela('extrato'); }} />}
+        {tela === 'inicio' && <InicioScreen irMes={irMes} irExtrato={() => abrir('extrato', currentYm())} />}
         {tela === 'assistente' && <AssistenteScreen />}
-        {tela === 'mes' && <MesScreen ym={ym} setYm={setYm} irExtrato={() => setTela('extrato')} />}
+        {tela === 'mes' && <MesScreen ym={ym} setYm={setYm} irExtrato={() => abrir('extrato')} />}
         {tela === 'extrato' && <ExtratoScreen ym={ym} setYm={setYm} />}
-        {tela === 'cartoes' && <CartoesScreen />}
+        {tela === 'cartoes' && <CartoesScreen key={vez} />}
         {tela === 'financiamentos' && <FinanciamentosScreen />}
         {tela === 'metas' && <MetasScreen />}
-        {tela === 'memorias' && <MemoriasScreen />}
-        {tela === 'ano' && <AnoScreen ano={ano} setAno={setAno} irMes={(m) => irMes(m)} />}
+        {tela === 'memorias' && <MemoriasScreen key={vez} />}
+        {tela === 'ano' && <AnoScreen ano={ano} setAno={setAno} irMes={irMes} />}
         {tela === 'lancamentos' && <LancamentosScreen />}
         {tela === 'fixas' && <FixasScreen />}
         {tela === 'config' && <ConfigScreen />}
       </main>
+      {celular && (
+        <>
+          <div className="borda-baixo no-print" aria-hidden="true" />
+          <div id="tena-fixos" />
+          <Doca aberto={painel} compacta={tela === 'assistente'} onMenu={() => setPainel((v) => !v)} onNovo={() => { setPainel(false); setNovoRapido(true); }} />
+        </>
+      )}
+      {celular && painel && (
+        <Painel
+          nome={store.meta('nome')}
+          situacao={<SaveState />}
+          telas={[...telas, { id: 'config', rotulo: 'Configurações', icone: <Settings size={19} /> }]}
+          atual={tela}
+          onTela={(t) => { setPainel(false); abrir(t as Tela, undefined, true); }}
+          acoes={[
+            ...acoes.filter((a) => a.onClick).map((a) => ({ rotulo: a.curto ?? String(a.label), icone: a.icon, fn: a.onClick! })),
+            { rotulo: 'Como usar', icone: <CircleHelp size={16} />, fn: () => setAjuda(true) },
+          ]}
+          onClose={() => setPainel(false)}
+        />
+      )}
       {ajuda && <Ajuda onClose={() => setAjuda(false)} />}
       {busca && <Busca onClose={() => setBusca(false)} />}
       {novoRapido && (
@@ -506,7 +624,7 @@ function Shell() {
           onClose={() => setNovoRapido(false)}
         />
       )}
-      {tutorial && <Tutorial inicial={tutorial} onClose={() => { setTutorial(null); setTela('inicio'); }} />}
+      {tutorial && <Tutorial inicial={tutorial} onClose={() => { setTutorial(null); abrir('inicio'); }} />}
     </div>
   );
 }

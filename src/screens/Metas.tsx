@@ -3,13 +3,14 @@
 // gastar" já considera o que você decidiu guardar primeiro.
 import { useState } from 'react';
 import { LifeBuoy, Pencil, PiggyBank, Plus, Target, Trash2 } from 'lucide-react';
-import { store, useStore } from '../db/store';
+import { useStore } from '../db/store';
 import { criarMeta, custoMensalMedio, editarMeta, excluirMeta, metas, movimentarMeta, progressoMeta, saldoGuardadoEmContas, type ProgressoMeta } from '../db/metas';
 import type { Meta } from '../db/types';
 import { ColorPicker, Field, Modal, MoneyInput, Seg, Vazio } from '../ui/kit';
 import { confirmar, toast } from '../ui/servicos';
 import { addMonths, currentYm, fmtBRL, monthShort, todayISO } from '../lib/format';
 import { Info, PopLinhas } from '../ui/pop';
+import { toastDesfazer } from '../ui/desfazer';
 
 const ICONES = ['🛟', '✈️', '🏠', '🚗', '🎓', '🎻', '💍', '👶', '🏖️', '💻', '🩺', '🎯'];
 
@@ -56,7 +57,7 @@ function MetaDialog(props: { meta?: Meta; reserva?: boolean; onClose: () => void
               const ok = await confirmar({ titulo: `Excluir a meta ${m.nome}?`, mensagem: 'O plano mensal sai dos próximos meses. O que já foi guardado continua nos meses como histórico.', confirmar: 'Excluir', perigo: true });
               if (!ok) return;
               excluirMeta(m.id);
-              toast('Meta excluída.', 'ok', { rotulo: 'Desfazer', fn: () => store.undo() });
+              toastDesfazer('Meta excluída.');
               props.onClose();
             }}><Trash2 size={16} />Excluir</button>
           )}
@@ -134,7 +135,7 @@ function MovimentarDialog(props: { p: ProgressoMeta; tipo: 'guardar' | 'resgatar
       <button className="btn primary" onClick={() => {
         if (!valor || valor <= 0) return;
         movimentarMeta(props.p.m.id, valor, data, props.tipo);
-        toast(guardar ? `${fmtBRL(valor)} guardados.` : `${fmtBRL(valor)} voltaram para a conta.`, 'ok', { rotulo: 'Desfazer', fn: () => store.undo() });
+        toastDesfazer(guardar ? `${fmtBRL(valor)} guardados.` : `${fmtBRL(valor)} voltaram para a conta.`);
         props.onClose();
       }}>{guardar ? 'Guardar' : 'Usar'}</button>
     </>}>

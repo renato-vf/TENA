@@ -3,13 +3,16 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   BarChart3, BookHeart, CalendarDays, CircleHelp, CreditCard, Home, Landmark, LayoutList, Moon, Plus, Receipt, Repeat, Scale, Search, Settings,
-  ShieldCheck, ShoppingBag, Sun, Target,
+  ShieldCheck, ShoppingBag, Sparkles, Sun, Target,
 } from 'lucide-react';
 import { store, useStore } from '../db/store';
 import { lancView } from '../db/ops';
 import type { LancamentoView } from '../db/types';
 import { currentYm, fmtBRL, fmtDate, todayISO } from '../lib/format';
 import { irPara, type Tela } from '../ui/navegar';
+import { useCelular } from '../ui/celular';
+import { useSaida } from '../ui/kit';
+import { useVoltar } from '../ui/voltar';
 import { LancamentoDialog } from './LancamentoDialog';
 import { PossoComprarDialog } from './PossoComprar';
 import { CompraDialog } from './Cartoes';
@@ -34,6 +37,7 @@ interface Item {
 
 const TELAS: { tela: Tela; nome: string; icone: ReactNode; outros?: string }[] = [
   { tela: 'inicio', nome: 'Início', icone: <Home size={17} />, outros: 'painel resumo horizonte livre para gastar' },
+  { tela: 'assistente', nome: 'Tena AI', icone: <Sparkles size={17} />, outros: 'conversa chat escrever assistente inteligencia' },
   { tela: 'mes', nome: 'Mês', icone: <CalendarDays size={17} />, outros: 'contas do mes lancamentos' },
   { tela: 'extrato', nome: 'Extrato do mês', icone: <Receipt size={17} />, outros: 'saldo dia a dia imprimir pdf' },
   { tela: 'cartoes', nome: 'Cartões', icone: <CreditCard size={17} />, outros: 'fatura cartao de credito' },
@@ -52,7 +56,12 @@ export function Busca({ onClose }: { onClose: () => void }) {
   const [ativo, setAtivo] = useState(0);
   const [dialogo, setDialogo] = useState<ReactNode>(null);
   const lista = useRef<HTMLDivElement>(null);
+  const caixa = useRef<HTMLDivElement>(null);
   const termo = sem(q.trim());
+  const fundo = useRef<HTMLDivElement>(null);
+  const celular = useCelular();
+  useSaida(fundo);
+  useVoltar(!dialogo, onClose, { tipo: 'janela', alvo: () => caixa.current });
 
   // Tudo o que dá para buscar (lido uma vez por abertura).
   const base = useMemo(() => {
@@ -84,8 +93,10 @@ export function Busca({ onClose }: { onClose: () => void }) {
 
   const itens: Item[] = [];
   const bate = (...textos: string[]) => !termo || termo.split(/\s+/).every((p) => textos.some((t) => sem(t).includes(p)));
-  for (const t of TELAS) if (bate(t.nome, t.outros ?? '')) itens.push({ id: `t-${t.tela}`, grupo: 'Ir para', icone: t.icone, titulo: t.nome, fazer: () => { onClose(); irPara(t.tela); } });
-  for (const a of acoes) if (bate(a.titulo, a.chaves)) itens.push(a);
+  const telas: Item[] = TELAS.filter((t) => bate(t.nome, t.outros ?? '')).map((t) => ({ id: `t-${t.tela}`, grupo: 'Ir para', icone: t.icone, titulo: t.nome, fazer: () => { onClose(); irPara(t.tela); } }));
+  const feitas = acoes.filter((a) => bate(a.titulo, a.chaves));
+  // No celular as telas já estão no Menu: as ações vêm primeiro.
+  itens.push(...(celular && !termo ? [...feitas, ...telas] : [...telas, ...feitas]));
   if (termo.length >= 2) {
     // Uma vez cada conta (a ocorrência mais perto de hoje), para as fixas não lotarem a lista.
     const vistos = new Set<string>();
@@ -129,19 +140,29 @@ export function Busca({ onClose }: { onClose: () => void }) {
     lista.current?.querySelector('.busca-item.ativo')?.scrollIntoView({ block: 'nearest' });
   }, [sel]);
 
+  useEffect(() => {
+    // Esc fecha mesmo quando o campo não está em foco.
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !dialogo) onClose();
+    };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, [dialogo, onClose]);
+
   if (dialogo) return <>{dialogo}</>;
 
   let grupoAnterior = '';
   return (
-    <div className="overlay busca-fundo" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="busca" role="dialog" aria-modal="true" aria-label="Busca rápida">
+    <div className="overlay busca-fundo" ref={fundo} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="busca" role="dialog" aria-modal="true" aria-label="Busca rápida" ref={caixa}>
         <div className="busca-campo">
           <Search size={20} />
           <input
             autoFocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar contas, compras, telas e ações"
+            placeholder={celular ? 'Conta, compra, tela ou ação' : 'Buscar contas, compras, telas e ações'}
+            enterKeyHint="go"
             aria-label="Buscar"
             aria-controls="busca-lista"
             aria-activedescendant={n ? `busca-${itens[sel].id}` : undefined}
@@ -152,7 +173,7 @@ export function Busca({ onClose }: { onClose: () => void }) {
               else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); }
             }}
           />
-          <kbd className="busca-esc">Esc</kbd>
+          {celular ? <button type="button" className="busca-fechar" onClick={onClose}>Fechar</button> : <kbd className="busca-esc">Esc</kbd>}
         </div>
         <div className="busca-lista" id="busca-lista" role="listbox" ref={lista}>
           {itens.map((it, i) => {

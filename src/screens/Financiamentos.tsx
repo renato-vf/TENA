@@ -10,10 +10,12 @@ import {
 } from '../db/financiamentos';
 import type { Categoria, Financiamento, TipoFinanciamento } from '../db/types';
 import { ColorPicker, Field, Modal, MoneyInput, Progress, Vazio } from '../ui/kit';
+import { dicaDesfazer } from '../ui/celular';
 import { GraficoBarrasMes } from '../ui/charts';
 import { confirmar, toast } from '../ui/servicos';
 import { addMonths, currentYm, dateInMonth, fmtBRL, fmtDate, monthShort, plural, todayISO, ymOf } from '../lib/format';
 import { Info, PopLinhas } from '../ui/pop';
+import { toastDesfazer } from '../ui/desfazer';
 
 function FinanciamentoDialog(props: { f?: Financiamento; onClose: () => void }) {
   const f = props.f;
@@ -58,10 +60,10 @@ function FinanciamentoDialog(props: { f?: Financiamento; onClose: () => void }) 
         <>
           {f && (
             <button className="btn ghost" onClick={async () => {
-              const ok = await confirmar({ titulo: `Excluir ${f.nome}?`, mensagem: 'As parcelas em aberto saem dos meses. As já pagas ficam como histórico. Dá para desfazer com Ctrl+Z.', confirmar: 'Excluir', perigo: true });
+              const ok = await confirmar({ titulo: `Excluir ${f.nome}?`, mensagem: `As parcelas em aberto saem dos meses. As já pagas ficam como histórico. ${dicaDesfazer()}`, confirmar: 'Excluir', perigo: true });
               if (!ok) return;
               excluirFinanciamento(f.id);
-              toast('Financiamento excluído.', 'ok', { rotulo: 'Desfazer', fn: () => store.undo() });
+              toastDesfazer('Financiamento excluído.');
               props.onClose();
             }}><Trash2 size={16} />Excluir</button>
           )}
@@ -162,7 +164,7 @@ function AnteciparDialog(props: { r: ResumoFinanciamento; onClose: () => void })
             });
             if (!ok) return;
             anteciparParcelas(r.f.id, a.qtd, pago, data);
-            toast(a.quita ? 'Financiamento quitado. Parabéns!' : 'Antecipação registrada.', 'ok', { rotulo: 'Desfazer', fn: () => store.undo() });
+            toastDesfazer(a.quita ? 'Financiamento quitado. Parabéns!' : 'Antecipação registrada.');
             props.onClose();
           }}>{a.quita ? 'Registrar quitação' : 'Registrar antecipação'}</button>
         </>

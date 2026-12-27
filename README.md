@@ -9,7 +9,13 @@ O nome é uma homenagem à Tena.
 <p>
   <img src="imagens/computador.jpg" alt="O Tena no computador: menu à esquerda e o painel do Início com o livre para gastar" width="62%">
   <img src="imagens/iphone.jpg" alt="O Tena instalado no iPhone, na tela Início" width="17%">
-  <img src="imagens/iphone-tena-ai.jpg" alt="O Tena AI no iPhone lançando um gasto escrito em português" width="17%">
+  <img src="imagens/iphone-menu.jpg" alt="O botão Menu aberto no iPhone, com todas as telas e as ações da planilha" width="17%">
+</p>
+<p>
+  <img src="imagens/iphone-mes.jpg" alt="A tela do Mês no iPhone, com as contas e os recebimentos" width="24%">
+  <img src="imagens/iphone-tena-ai.jpg" alt="O Tena AI no iPhone lançando um gasto escrito em português" width="24%">
+  <img src="imagens/iphone-voltar.jpg" alt="Voltando de Cartões para o Mês com o dedo arrastando da borda esquerda" width="24%">
+  <img src="imagens/iphone-claro.jpg" alt="A tela Início no iPhone com o tema claro" width="24%">
 </p>
 
 <sub>Imagens com os dados fictícios do exemplo que vem no app.</sub>
@@ -23,8 +29,9 @@ O nome é uma homenagem à Tena.
 3. Abra o Tena pelo ícone novo e crie a planilha, ou importe uma do computador.
 
 A planilha fica guardada dentro do app, no próprio iPhone, e é salva sozinha a cada mudança.
+O botão **Menu** abre todas as telas, e arrastar da borda esquerda para o meio volta, como nos outros apps.
 **Enviar cópia** manda o arquivo `.tena` pelo menu de compartilhar (Google Drive, WhatsApp, Arquivos) e
-**Importar planilha** traz uma de volta. Apagar o ícone apaga a planilha junto, por isso o Tena lembra de
+**Importar** traz uma planilha de volta. Apagar o ícone apaga a planilha junto, por isso o Tena lembra de
 enviar uma cópia quando passa uma semana sem nenhuma. Passo a passo completo:
 [`pacotes/iphone/COMO INSTALAR NO IPHONE.txt`](pacotes/iphone/COMO%20INSTALAR%20NO%20IPHONE.txt).
 
@@ -49,6 +56,8 @@ trocar, leve o arquivo de um para o outro.
 - **Cartões**: compras à vista, parceladas ou mensais caem sozinhas nas faturas certas.
 - **Financiamentos**, **metas** (com a reserva de emergência), **extrato** e **busca rápida** (Ctrl+K).
 - **Memórias**: cada ano fica guardado e encerrado, com relatório do ano ou do semestre em PDF.
+- **PDF** do extrato e dos relatórios: pela impressão do navegador no computador; no celular, montado pelo próprio
+  Tena e enviado pelo menu de compartilhar.
 - **Colar código** de boleto ou Pix, lembretes na agenda (.ics) e exportação para o Excel com fórmulas.
 - **Senha**: a planilha inteira criptografada (AES-GCM 256), no arquivo, no iPhone e nas cópias enviadas.
 - **Cópias de segurança**: versões automáticas e cópia diária numa pasta (no computador) ou enviada (no iPhone).
@@ -86,11 +95,12 @@ O GitHub Pages publica a pasta `docs/` da branch `main` (Settings › Pages).
 ├── src/                 código do app (React + TypeScript)
 │   ├── db/              dados: SQLite, cálculos, arquivo, cópias, iPhone, Tena AI
 │   ├── screens/         telas (Início, Mês, Cartões, Tena AI, Configurações…)
-│   ├── ui/              componentes, diálogos, cores, marca, janela de envio
+│   ├── ui/              componentes, diálogos, cores, marca, gestos e menu do celular
 │   ├── lib/             formatação, leitura de boleto e Pix, agenda (.ics)
+│   ├── pdf/             extrato e relatórios em PDF, sem dependências
 │   └── xlsx/            exportação para o Excel, sem dependências
 ├── iphone/              manifest, service worker e ícones do app do iPhone
-├── scripts/iphone.mjs   monta o site do iPhone a partir do build
+├── scripts/             iphone.mjs monta o site do iPhone; fontes-pdf.py prepara as letras dos PDFs
 ├── docs/                o site publicado pelo GitHub Pages (gerado: não edite à mão)
 ├── pacotes/
 │   ├── computador/      LEIA-ME e atalho do Windows que acompanham o Tena.html
@@ -105,12 +115,15 @@ estão em [`ARQUITETURA.md`](ARQUITETURA.md). O que mudou em cada versão está 
 
 ## Testes
 
-Os testes abrem o app de verdade no Chrome e conferem telas, cálculos e fluxos inteiros.
+Os testes abrem o app de verdade no Chrome e conferem telas, cálculos e fluxos inteiros. `gestos.py` usa um
+iPhone simulado (`fone.py`) com toques de verdade: arrastar da borda, puxar janelas, menu, teclado e PDF.
+`auditoria.py` passa por todas as telas e janelas atrás de letra pequena, contraste fraco e botão difícil de tocar.
 
 ```bash
-pip install playwright
-npm run build            # e npm run build:iphone para testes/iphone.py
+pip install playwright pillow
+npm run build:iphone     # gera dist/ e dist-iphone/
 python testes/final.py   # ou qualquer outro arquivo de testes/
+python testes/auditoria.py dark 402
 ```
 
 Eles usam o Chrome em `/usr/bin/google-chrome`. Em outro lugar, informe o caminho na variável `CHROME`.

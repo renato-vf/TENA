@@ -1,5 +1,5 @@
 ﻿TENA — suas finanças em dia
-Versão 5.3 · dezembro de 2026
+Versão 5.4 · dezembro de 2026
 
 O Tena é uma planilha financeira que roda inteira no navegador, sem instalar nada
 e sem internet. Os seus dados ficam num arquivo .tena, que você salva, abre e leva
@@ -72,7 +72,7 @@ Cuidados:
   nem no Drive.
 - No iPhone, o Tena pode ser instalado como um app (veja o pacote "Tena para iPhone").
   Lá a planilha fica guardada no próprio iPhone; para trocar com o computador, use
-  "Enviar cópia" e "Importar planilha", pelo Google Drive ou pelo WhatsApp.
+  Menu > Enviar cópia e Menu > Importar, pelo Google Drive ou pelo WhatsApp.
 
 
 CÓPIAS DE SEGURANÇA

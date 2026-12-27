@@ -1,5 +1,5 @@
 ﻿TENA NO IPHONE
-Versão 5.3 · dezembro de 2026
+Versão 5.4 · dezembro de 2026
 
 O Tena instalado como um app na tela de início do iPhone. A planilha fica guardada
 dentro do app, no próprio iPhone, e é salva sozinha a cada mudança. Funciona sem
@@ -36,17 +36,27 @@ seu). O GitHub Pages hospeda de graça. Você faz isso uma vez, pelo computador.
    o app.
 
 
-3. DO COMPUTADOR PARA O IPHONE
+3. USAR COM O DEDO
+- Menu (embaixo, à esquerda) abre todas as telas e as ações da planilha. O + ao lado
+  lança um gasto de qualquer lugar.
+- Para voltar, arraste da borda esquerda para o meio, como nos outros apps. A seta no
+  alto da tela faz a mesma coisa.
+- Para fechar uma janela, puxe pelo título para baixo.
+- Letra pequena? Menu > Configurações > Aparência > Tamanho da letra. Muda na hora.
+- PDF: Menu > Extrato em PDF. O relatório do ano fica em Menu > Memórias.
+
+
+4. DO COMPUTADOR PARA O IPHONE
 1. No computador, mande o arquivo .tena para o Google Drive, ou para você mesmo
    pelo WhatsApp.
 2. Google Drive: no app Arquivos do iPhone, o Drive aparece em "Locais" (se o app do
    Google Drive estiver instalado; em Arquivos, toque em "..." > Editar para ligar).
    WhatsApp: toque no arquivo, depois em Compartilhar > "Salvar em Arquivos".
-3. No Tena: Arquivo > Importar planilha, e escolha o arquivo.
+3. No Tena: Menu > Importar, e escolha o arquivo.
 
 
-4. DO IPHONE PARA O COMPUTADOR (OU SÓ PARA GUARDAR UMA CÓPIA)
-No Tena: Arquivo > Enviar cópia > Compartilhar, e escolha Google Drive, WhatsApp ou
+5. DO IPHONE PARA O COMPUTADOR (OU SÓ PARA GUARDAR UMA CÓPIA)
+No Tena: Menu > Enviar cópia > Compartilhar, e escolha Google Drive, WhatsApp ou
 Salvar em Arquivos. O arquivo leva a data no nome (ex.: Minhas finanças
 2026-12-26.tena). No computador, abra com o Tena.html.
 

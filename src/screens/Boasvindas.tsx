@@ -8,8 +8,9 @@ import {
 } from '../db/file';
 import { abertoComoApp, lerDoAparelho, MODO_APARELHO, NESTE, type NoAparelho } from '../db/aparelho';
 import { MODELOS, type TemplateId } from '../db/schema';
-import { Field, Modal, MoneyInput, Seg, Switch } from '../ui/kit';
+import { EscolhaDaLetra, Field, Modal, MoneyInput, Seg, Switch } from '../ui/kit';
 import { ehToque } from '../ui/teclado';
+import { experimentarFonte } from '../ui/aparencia';
 import { IconeTena, IconeTenaAnimado, PalavraTena } from '../ui/marca';
 import { alertar } from '../ui/servicos';
 import { addMonths, currentYm, fmtDate, fmtTime, monthLabel, todayISO } from '../lib/format';
@@ -28,6 +29,16 @@ function NovoArquivo({ onClose }: { onClose: () => void }) {
   const [tutorial, setTutorial] = useState(true);
   const [criando, setCriando] = useState(false);
   const total = 4;
+  const [volta, setVolta] = useState(false); // para que lado o passo desliza
+  const irPasso = (n: number) => {
+    setVolta(n < passo);
+    setPasso(n);
+  };
+  // A letra escolhida vale na hora, para ver como fica antes de criar.
+  useEffect(() => {
+    experimentarFonte(fonte);
+  }, [fonte]);
+  useEffect(() => () => experimentarFonte(null), []);
 
   const criar = async () => {
     setCriando(true);
@@ -47,28 +58,32 @@ function NovoArquivo({ onClose }: { onClose: () => void }) {
       titulo="Nova planilha"
       onClose={onClose}
       largo
+      className="alta"
       fecharNoFundo={false}
+      passo={passo}
+      voltarPasso={passo > 0 ? () => irPasso(passo - 1) : undefined}
       rodape={
         <>
-          {passo > 0 && <button className="btn" onClick={() => setPasso((p) => p - 1)}>Voltar</button>}
+          {passo > 0 && <button className="btn sem-celular" onClick={() => irPasso(passo - 1)}>Voltar</button>}
           <span className="spacer" />
           {passo < total - 1 ? (
-            <button className="btn primary" onClick={() => setPasso((p) => p + 1)} disabled={passo === 0 && !nome.trim()}>Continuar</button>
+            <button className="btn primary" onClick={() => irPasso(passo + 1)} disabled={passo === 0 && !nome.trim()}>Continuar</button>
           ) : (
             <button className="btn primary" onClick={criar} disabled={criando}>{criando ? 'Criando…' : 'Criar planilha'}</button>
           )}
         </>
       }
     >
-      <div className="passos">{Array.from({ length: total }, (_, i) => <span key={i} className={i <= passo ? 'on' : ''} />)}</div>
+      <div className="passos" role="img" aria-label={`Passo ${passo + 1} de ${total}`}>{Array.from({ length: total }, (_, i) => <span key={i} className={i <= passo ? 'on' : ''} />)}</div>
+      <div className={`passo-corpo ${volta ? 'volta' : 'avanca'}`} key={passo}>
       {passo === 0 && (
         <>
           <h3>Como vai se chamar?</h3>
-          <Field label="Nome da planilha" hint="Vira o nome do arquivo. Ex.: Finanças 2027, Finanças do pai." htmlFor="na-nome">
-            <input id="na-nome" className="input" autoFocus={!ehToque()} enterKeyHint="next" value={nome} onChange={(e) => setNome(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (nome.trim()) setPasso(1); } }} />
+          <Field label="Nome da planilha" hint={MODO_APARELHO ? 'Ex.: Finanças da casa, Finanças 2027.' : 'Vira o nome do arquivo. Ex.: Finanças 2027, Finanças do pai.'} htmlFor="na-nome">
+            <input id="na-nome" className="input" autoFocus={!ehToque()} enterKeyHint="next" value={nome} onChange={(e) => setNome(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (nome.trim()) irPasso(1); } }} />
           </Field>
           <Field label="Seu nome (opcional)" htmlFor="na-dono">
-            <input id="na-dono" className="input" enterKeyHint="next" value={dono} onChange={(e) => setDono(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (nome.trim()) setPasso(1); } }} />
+            <input id="na-dono" className="input" enterKeyHint="next" value={dono} onChange={(e) => setDono(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (nome.trim()) irPasso(1); } }} />
           </Field>
         </>
       )}
@@ -117,7 +132,7 @@ function NovoArquivo({ onClose }: { onClose: () => void }) {
         <>
           <h3>Do jeito que fica melhor para você</h3>
           <Field label="Tamanho da letra">
-            <Seg value={fonte} onChange={setFonte} options={[{ value: 'normal', label: 'Normal' }, { value: 'grande', label: 'Grande' }, { value: 'enorme', label: 'Muito grande' }]} />
+            <EscolhaDaLetra value={fonte} onChange={setFonte} />
           </Field>
           <Field label="Modo" hint="O modo simples mostra só o essencial: Início, Mês, Extrato e Cartões. Bom para quem quer só controlar as contas a pagar.">
             <Seg value={modo} onChange={setModo} options={[{ value: 'completo', label: 'Completo' }, { value: 'simples', label: 'Simples' }]} />
@@ -126,18 +141,23 @@ function NovoArquivo({ onClose }: { onClose: () => void }) {
             <Switch on={tutorial} onChange={setTutorial} label="Fazer o tutorial de primeiros passos" />
             <span className="col" style={{ gap: '0.125rem' }}>
               <b>Fazer o tutorial de primeiros passos</b>
-              <span className="small muted">Recomendado. Em uns 5 minutos você cadastra contas, salário, contas fixas, cartões e financiamentos, e já vê quanto pode gastar no mês. Dá para pular qualquer passo.</span>
+              <span className="small muted">Recomendado: em uns 5 minutos você cadastra contas, salário e cartões e já vê quanto pode gastar no mês. Dá para pular qualquer passo.</span>
             </span>
           </label>
           <div className="alerta info small">
             <ShieldCheck size={16} />
             <span>
-              A planilha fica num arquivo <b>{nome.trim() || 'Minhas finanças'}.tena</b> que você salva onde quiser: no computador, no pendrive ou numa pasta
-              do Google Drive. O Tena não envia nada para a internet.
+              {MODO_APARELHO ? (
+                <>A planilha fica guardada {NESTE}, dentro do Tena, e é salva sozinha a cada mudança. Nada vai para a internet. Para ter uma cópia fora daqui, use <b>Menu › Enviar cópia</b>.</>
+              ) : (
+                <>A planilha fica num arquivo <b>{nome.trim() || 'Minhas finanças'}.tena</b> que você salva onde quiser: no computador, no pendrive ou numa pasta
+                do Google Drive. O Tena não envia nada para a internet.</>
+              )}
             </span>
           </div>
         </>
       )}
+      </div>
     </Modal>
   );
 }
@@ -186,13 +206,7 @@ export function Boasvindas() {
 
   if (abrindo) {
     return (
-      <div className="welcome" aria-busy="true">
-        <div className="welcome-card">
-          <div className="welcome-hero">
-            <IconeTena size={84} />
-          </div>
-        </div>
-      </div>
+      <div className="abertura" aria-busy="true"><IconeTena size={84} /></div>
     );
   }
 

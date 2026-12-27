@@ -1,16 +1,17 @@
 from playwright.sync_api import sync_playwright
-out = str(__import__('pathlib').Path(__file__).with_name('saida'))
+from base import APP, CHROME, SAIDA
+out = SAIDA
 falhas = []
 def check(nome, cond, info=''):
     print(('OK   ' if cond else 'FALHA') + ' ' + nome + (f'  [{info}]' if info else ''))
     if not cond: falhas.append(nome)
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 1300, 'height': 900})
     logs = []
     pg.on('pageerror', lambda e: logs.append(f'PAGEERROR: {e}'))
     pg.on('console', lambda m: logs.append(f'{m.type}: {m.text}') if m.type == 'error' else None)
-    pg.goto('' + (__import__('pathlib').Path(__file__).resolve().parents[1] / 'dist' / 'index.html').as_uri() + ''); pg.wait_for_timeout(900)
+    pg.goto(APP); pg.wait_for_timeout(900)
     pg.get_by_text('Criar nova planilha').click()
     pg.locator('#na-nome').fill('Finanças do pai')
     pg.locator('#na-dono').fill('Ana')

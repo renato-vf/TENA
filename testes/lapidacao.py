@@ -1,11 +1,12 @@
 from playwright.sync_api import sync_playwright
+from base import APP, CHROME
 falhas = []
 def check(n, c, i=''):
     print(('OK   ' if c else 'FALHA') + ' ' + n + (f'  [{i}]' if i else ''))
     if not c: falhas.append(n)
-URL = '' + (__import__('pathlib').Path(__file__).resolve().parents[1] / 'dist' / 'index.html').as_uri() + ''
+URL = APP
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     logs = []
     pg = b.new_page(viewport={'width': 1440, 'height': 900}, locale='pt-BR')
     pg.on('pageerror', lambda e: logs.append(f'PAGEERROR: {e}'))

@@ -2,13 +2,14 @@
 aviso de pagamento com o saldo novo, pílula elástica e espaçamentos numa escala só."""
 import sys
 from playwright.sync_api import sync_playwright
+from base import APP, CHROME
 
 falhas = []
 def check(n, c, i=''):
     print(('OK   ' if c else 'FALHA') + ' ' + n + (f'  [{i}]' if i else ''))
     if not c: falhas.append(n)
 
-URL = (__import__('pathlib').Path(__file__).resolve().parents[1] / 'dist' / 'index.html').as_uri()
+URL = APP
 
 # Prepara a planilha de exemplo com um cartão e uma conta chamados "Nubank" (o mesmo nome, de propósito),
 # uma compra de hoje no cartão e contas em aberto conhecidas, com datas relativas a hoje.
@@ -52,7 +53,7 @@ def proximo_dia(hoje, dia):
     return alvo.isoformat()
 
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 1440, 'height': 900}, locale='pt-BR', reduced_motion='reduce')
     erros = []
     pg.on('pageerror', lambda e: erros.append(str(e)))
@@ -234,7 +235,7 @@ with sync_playwright() as p:
     mes = pg.evaluate("() => new Date().toLocaleDateString('pt-BR', { month: 'long' })")
     check('botões dizem o mês ("Abrir dezembro")', f'Abrir {mes}' in botoes and f'Extrato de {mes}' in botoes, botoes)
     pg.evaluate("""() => { const t = window.__tena, s = t.store, o = t.ops; const saida = s.value("SELECT id FROM secoes WHERE tipo = 'saida' AND sistema IS NULL ORDER BY ordem LIMIT 1");
-      const d = new Date(); d.setDate(d.getDate() + 1); const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const d = new Date(); const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       o.criarLancamento({ descricao: 'Fatura teste', secao_id: saida, categoria_id: null, conta_id: o.contaPadraoId(), valor: 350000, vencimento: iso, repetir: 'nao' }); }""")
     pg.evaluate("() => window.dispatchEvent(new CustomEvent('tena:ir', { detail: 'mes' }))"); pg.wait_for_timeout(800)
     caixinha = pg.locator('xpath=//*[contains(text(),"Fatura teste")]/ancestor::*[.//button[contains(@class,"paybox")]][1]//button[contains(@class,"paybox")]').first
@@ -243,35 +244,43 @@ with sync_playwright() as p:
     largura_aviso = pg.locator('.toast').first.bounding_box()['width']
     check('aviso de pagamento mostra o saldo novo e explica o livre', 'Em conta hoje' in aviso and 'já contava' in aviso, aviso)
     check('aviso usa a largura da tela (não vira uma coluna estreita)', largura_aviso > 300, largura_aviso)
-    pg.locator('.sidebar .nav-item', has_text='Tena AI').first.click(); pg.wait_for_timeout(500)
+    pg.locator('.doca-menu').click(); pg.wait_for_timeout(300)
+    pg.locator('.painel-telas button', has_text='Tena AI').click(); pg.wait_for_timeout(500)
     campo = pg.get_by_label('Mensagem para o Tena')
     campo.fill('uber 23,50 ontem'); campo.press('Enter'); pg.wait_for_timeout(500)
     ult = pg.locator('.ia-msg').last.bounding_box(); cx = pg.locator('.ia-entrada').bounding_box()
     check('celular: a resposta fica acima da caixa de texto', ult['y'] + ult['height'] <= cx['y'], (ult, cx))
-    pg.evaluate("""() => { const r = document.documentElement; r.classList.add('toque', 'digitando', 'teclado');
-      r.style.setProperty('--vv-topo', '0px'); r.style.setProperty('--vv-altura', '470px'); }"""); pg.wait_for_timeout(300)
+    # o teclado do iPhone encolhe só a área visível (visualViewport), não a página
+    campo.focus()
+    pg.evaluate("() => { Object.defineProperty(visualViewport, 'height', { get: () => 470, configurable: true }); visualViewport.dispatchEvent(new Event('resize')); }"); pg.wait_for_timeout(600)
     cx = pg.locator('.ia-entrada').bounding_box()
     check('teclado aberto: caixa logo acima dele', 380 < cx['y'] and cx['y'] + cx['height'] <= 470, cx)
-    pg.evaluate("() => document.documentElement.classList.remove('digitando', 'teclado')"); pg.wait_for_timeout(300)
-    # pílula elástica: estica no caminho e chega certinho (com "reduzir movimento" desligado)
+    pg.evaluate("() => { delete visualViewport.height; document.activeElement?.blur(); visualViewport.dispatchEvent(new Event('resize')); }"); pg.wait_for_timeout(300)
+    check('teclado fechado: a caixa volta para baixo', pg.locator('.ia-entrada').bounding_box()['y'] > 700)
+    # pílula elástica do menu do lado (computador): estica no caminho e chega certinho (com "reduzir movimento" desligado)
+    pg.close()
+    pg = b.new_page(viewport={'width': 1280, 'height': 860}, locale='pt-BR', reduced_motion='reduce')
+    pg.on('pageerror', lambda e: erros2.append(str(e)))
+    pg.goto(URL); pg.wait_for_timeout(800)
+    pg.evaluate("async () => { await window.__tena.file.abrirExemplo(); }"); pg.wait_for_timeout(1200)
     pg.emulate_media(reduced_motion='no-preference')
     r = pg.evaluate("""async () => {
       const pill = document.querySelector('.nav-pill');
       const item = [...document.querySelectorAll('.sidebar .nav-item')].find((b) => b.textContent.trim() === 'Cartões');
       const larguras = []; const t0 = performance.now(); item.click();
-      while (performance.now() - t0 < 750) { larguras.push(pill.getBoundingClientRect().width); await new Promise((r) => requestAnimationFrame(r)); }
+      while (performance.now() - t0 < 750) { larguras.push(pill.getBoundingClientRect().height); await new Promise((r) => requestAnimationFrame(r)); }
       const a = pill.getBoundingClientRect(), b = item.getBoundingClientRect();
-      return { max: Math.round(Math.max(...larguras)), fim: Math.round(a.width), alvo: Math.round(b.width), x: Math.round(a.left - b.left) }; }""")
+      return { max: Math.round(Math.max(...larguras)), fim: Math.round(a.height), alvo: Math.round(b.height), x: Math.round(a.top - b.top) }; }""")
     check('pílula estica no caminho e para exatamente no item', r['max'] > r['alvo'] * 1.4 and abs(r['fim'] - r['alvo']) <= 1 and abs(r['x']) <= 1, r)
     pg.emulate_media(reduced_motion='reduce')
     r = pg.evaluate("""async () => {
       const pill = document.querySelector('.nav-pill');
       const item = [...document.querySelectorAll('.sidebar .nav-item')].find((b) => b.textContent.trim() === 'Mês');
       const larguras = []; const t0 = performance.now(); item.click();
-      while (performance.now() - t0 < 400) { larguras.push(pill.getBoundingClientRect().width); await new Promise((r) => requestAnimationFrame(r)); }
-      return { max: Math.round(Math.max(...larguras)), alvo: Math.round(item.getBoundingClientRect().width) }; }""")
+      while (performance.now() - t0 < 400) { larguras.push(pill.getBoundingClientRect().height); await new Promise((r) => requestAnimationFrame(r)); }
+      return { max: Math.round(Math.max(...larguras)), alvo: Math.round(item.getBoundingClientRect().height) }; }""")
     check('com "reduzir movimento", a pílula só troca de lugar', r['max'] <= r['alvo'] + 1, r)
-    check('nenhum erro na página (celular)', not erros2, '; '.join(erros2[:3]))
+    check('nenhum erro na página (celular e menu do lado)', not erros2, '; '.join(erros2[:3]))
     b.close()
 
 print(f'\n{len(falhas)} falha(s)')
