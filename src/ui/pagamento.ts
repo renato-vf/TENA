@@ -4,7 +4,7 @@ import { livreParaGastar, saldoDisponivelHoje } from '../db/calc';
 import { currentYm, fmtBRL } from '../lib/format';
 import { toastDesfazer } from './desfazer';
 
-export interface Antes {
+interface Antes {
   saldo: number;
   livre: number;
 }
@@ -14,12 +14,12 @@ export function antesDoPagamento(): Antes {
   return { saldo: saldoDisponivelHoje(), livre: livreParaGastar(currentYm()).livre };
 }
 
-/** Mostra "<titulo> Em conta hoje: R$ X." com o botão Desfazer. */
+/** Mostra "<titulo> Saldo atual: R$ X." com o botão Desfazer. */
 export function avisarPagamento(antes: Antes, titulo: string) {
   const saldo = saldoDisponivelHoje();
   let texto = titulo;
   if (saldo !== antes.saldo) {
-    texto += ` Em conta hoje: ${fmtBRL(saldo)}.`;
+    texto += ` Saldo atual: ${fmtBRL(saldo)}.`;
     if (livreParaGastar(currentYm()).livre === antes.livre) texto += ' O livre para gastar já contava com isso.';
   }
   toastDesfazer(texto);

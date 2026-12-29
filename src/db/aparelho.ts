@@ -33,6 +33,28 @@ export function abertoComoApp(): boolean {
   return window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
 
+// ---------- por onde o app começa ----------
+/** "inicial": a tela inicial, com a última planilha para abrir (padrão). "planilha": entra direto nela. */
+export type Abertura = 'inicial' | 'planilha';
+const CHAVE_ABERTURA = 'tena:abertura';
+
+/** Fica guardada no aparelho, e não na planilha: é lida antes de qualquer uma abrir. */
+export function abertura(): Abertura {
+  try {
+    return localStorage.getItem(CHAVE_ABERTURA) === 'planilha' ? 'planilha' : 'inicial';
+  } catch {
+    return 'inicial';
+  }
+}
+
+export function definirAbertura(v: Abertura) {
+  try {
+    localStorage.setItem(CHAVE_ABERTURA, v);
+  } catch {
+    /* sem onde guardar: fica o padrão */
+  }
+}
+
 export interface NoAparelho {
   /** Nome da planilha, sem data (ex.: "Minhas finanças.tena"). */
   nome: string;

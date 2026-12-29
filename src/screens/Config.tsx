@@ -12,7 +12,7 @@ import {
 } from '../db/ops';
 import { gastosPorCategoria, livreParaGastar, saldoHoje } from '../db/calc';
 import { definirSenha, planilhaAnterior, restaurarAnterior, salvarComo, suportaArquivoDireto } from '../db/file';
-import { MODO_APARELHO, NESTE, type NoAparelho } from '../db/aparelho';
+import { abertura, definirAbertura, MODO_APARELHO, NESTE, type NoAparelho } from '../db/aparelho';
 import { cryptoDisponivel } from '../db/crypto';
 import type { Categoria, Conta, Secao, Tipo } from '../db/types';
 import { CopiasSeguranca } from './Copias';
@@ -22,6 +22,7 @@ import { useCelular } from '../ui/celular';
 import { antesDeEntrar, useDaTela, useVoltar } from '../ui/voltar';
 import { VERSAO } from '../lib/versao';
 import { confirmar, escolher, pedirEnvio, pedirSenha, toast } from '../ui/servicos';
+import { comValores, Vlr } from '../ui/privado';
 import { currentYm, fmtBRL, fmtDate, fmtTime, plural, todayISO } from '../lib/format';
 
 type Aba = 'geral' | 'aparencia' | 'secoes' | 'categorias' | 'contas' | 'gastar' | 'seguranca';
@@ -64,7 +65,7 @@ function ListaDeAjustes({ abrir }: { abrir: (a: Aba) => void }) {
                 <span className="cfg-item-ic">{a.icone}</span>
                 <span className="cfg-item-txt">
                   <b>{a.rotulo}</b>
-                  <span className="ellipsis">{agora[id]}</span>
+                  <span className="ellipsis">{comValores(agora[id])}</span>
                 </span>
                 <ChevronRight size={18} aria-hidden />
               </button>
@@ -162,6 +163,7 @@ export function ConfigScreen() {
 function Geral() {
   const lancamentos = Number(store.value("SELECT count(*) FROM lancamentos WHERE status <> 'cancelado'"));
   const criada = store.meta('criado_em');
+  const [comeco, setComeco] = useState(abertura);
   return (
     <>
       <Grupo titulo="Planilha">
@@ -172,11 +174,21 @@ function Geral() {
           <CampoTexto id="cg-dono" valor={store.meta('dono')} placeholder="Opcional" onSalvar={(v) => setPreferencias({ dono: v })} largura="min(20rem, 100%)" />
         </Linha>
       </Grupo>
+      <Grupo titulo="Abertura">
+        {MODO_APARELHO && (
+          <Linha rotulo="Ao abrir o Trifena" dica={`Pela tela inicial, você escolhe o que abrir. Vale só ${NESTE}.`}>
+            <Seg value={comeco} onChange={(v) => { definirAbertura(v); setComeco(v); }} options={[{ value: 'inicial', label: 'Tela inicial' }, { value: 'planilha', label: 'Última planilha' }]} />
+          </Linha>
+        )}
+        <Linha rotulo="Ao abrir a planilha" dica="A primeira tela que aparece.">
+          <Seg value={store.meta('tela_inicial')} onChange={(v) => setPreferencias({ tela_inicial: v })} options={[{ value: 'inicio', label: 'Início' }, { value: 'mes', label: 'Mês' }, { value: 'extrato', label: 'Extrato' }, { value: 'cartoes', label: 'Cartões' }]} />
+        </Linha>
+      </Grupo>
       <Grupo titulo="Sobre esta planilha">
         <div className="cfg-numeros">
           <div><span>Criada em</span><b>{criada ? fmtDate(criada.slice(0, 10)) : '—'}</b></div>
           <div><span>Começa em</span><b>{fmtDate(store.meta('data_inicio')) || '—'}</b></div>
-          <div><span>Lançamentos guardados</span><b className="num">{lancamentos.toLocaleString('pt-BR')}</b></div>
+          <div><span>Lançamentos guardados</span><b className="num dia">{lancamentos.toLocaleString('pt-BR')}</b></div>
           <div><span>Arquivo</span><b className="ellipsis" title={store.file.fileName}>{store.file.fileName}</b></div>
         </div>
       </Grupo>
@@ -205,9 +217,6 @@ function Aparencia() {
       <Grupo titulo="Jeito de usar">
         <Linha rotulo="Modo de uso" dica="O simples mostra só Início, Mês, Extrato e Configurações, sem categorias na tela do mês.">
           <Seg value={pref('modo')} onChange={(v) => set('modo', v)} options={[{ value: 'completo', label: 'Completo' }, { value: 'simples', label: 'Simples' }]} />
-        </Linha>
-        <Linha rotulo="Tela ao abrir" dica="A primeira tela que aparece quando você abre a planilha.">
-          <Seg value={pref('tela_inicial')} onChange={(v) => set('tela_inicial', v)} options={[{ value: 'inicio', label: 'Início' }, { value: 'mes', label: 'Mês' }, { value: 'extrato', label: 'Extrato' }, { value: 'cartoes', label: 'Cartões' }]} />
         </Linha>
       </Grupo>
     </>
@@ -369,9 +378,9 @@ function Categorias() {
             tipo === 'entrada'
               ? qtd.get(c.id) ? plural(qtd.get(c.id)!, 'lançamento', 'lançamentos') : 'sem lançamentos'
               : limite
-                ? `${fmtBRL(gasto)} de ${fmtBRL(limite)} neste mês`
+                ? comValores(`${fmtBRL(gasto)} de ${fmtBRL(limite)} neste mês`)
                 : gasto
-                  ? `${fmtBRL(gasto)} neste mês · sem limite`
+                  ? comValores(`${fmtBRL(gasto)} neste mês · sem limite`)
                   : 'nada neste mês · sem limite';
           return (
             <li key={c.id}>
@@ -458,7 +467,7 @@ export function ConferirSaldo({ conta, onClose }: { conta: Conta; onClose: () =>
         <>
           <button className="btn" onClick={onClose}>Fechar</button>
           <button className="btn primary" disabled={real === null || dif === 0} onClick={() => { ajustarSaldo(conta.id, dif); toast('Ajuste lançado. O saldo agora bate com o banco.'); onClose(); }}>
-            Lançar ajuste de {fmtBRL(Math.abs(dif))}
+            Lançar ajuste de <Vlr v={Math.abs(dif)} />
           </button>
         </>
       }
@@ -470,7 +479,7 @@ export function ConferirSaldo({ conta, onClose }: { conta: Conta; onClose: () =>
           <div className="alerta small">
             <Scale size={16} />
             <span>
-              Diferença de <b>{fmtBRL(dif)}</b>. Pode ser algo que não foi lançado ou marcado como pago. Revise o mês, ou lance um ajuste para igualar.
+              Diferença de <b><Vlr v={dif} /></b>. Pode ser algo que não foi lançado ou marcado como pago. Revise o mês, ou lance um ajuste para igualar.
             </span>
           </div>
         )
@@ -526,7 +535,7 @@ function Contas() {
                 <button className="lista-aj-info" onClick={() => setEditar(c)} title="Editar a conta">
                   <span className="lista-aj-nome">{c.nome}{!c.ativa && <span className="tag">arquivada</span>}</span>
                   <span className="lista-aj-meta">
-                    {TIPO_CONTA[c.tipo] ?? 'Conta'} · começou com <span style={{ whiteSpace: 'nowrap' }}>{fmtBRL(c.saldo_inicial)}</span> em {fmtDate(c.data_inicial)}
+                    {TIPO_CONTA[c.tipo] ?? 'Conta'} · começou com <span style={{ whiteSpace: 'nowrap' }}><Vlr v={c.saldo_inicial} /></span> em {fmtDate(c.data_inicial)}
                     {fora && c.ativa ? ' · fica fora do "quanto posso gastar"' : ''}
                   </span>
                 </button>

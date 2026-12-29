@@ -15,6 +15,17 @@ export function loadSQL(): Promise<SqlJsStatic> {
 }
 
 const MAX_DESFAZER = 60;
+/** Memória que as cópias do desfazer podem ocupar: o iPhone fecha primeiro os apps que ocupam mais. */
+const MAX_BYTES_DESFAZER = 24 * 1024 * 1024;
+
+/**
+ * O banco vive só na memória e só este app mexe nele: sem estes ajustes, o SQLite confere a cada consulta se outro
+ * programa deixou o arquivo pela metade (e é isso que mais custa). Valem só para a conexão; nada muda no arquivo.
+ */
+function ajustar(db: Database): Database {
+  db.exec('PRAGMA locking_mode = EXCLUSIVE; PRAGMA journal_mode = MEMORY; PRAGMA synchronous = OFF; PRAGMA temp_store = MEMORY;');
+  return db;
+}
 
 export interface FileInfo {
   fileName: string;
@@ -40,6 +51,9 @@ class Store {
   crypto: { key: CryptoKey; salt: Uint8Array } | null = null;
   private undoStack: Uint8Array[] = [];
   private redoStack: Uint8Array[] = [];
+  /** O que já foi lido desde a última mudança (veja all). */
+  private lidos = new Map<string, readonly unknown[]>();
+  private lidosEm = -1;
   private listeners = new Set<() => void>();
   private changeHooks = new Set<() => void>();
 
@@ -67,9 +81,26 @@ class Store {
   }
 
   // ---------- consultas ----------
-  all<T = Row>(sql: string, params: SqlValue[] = []): T[] {
-    const db = this.db;
-    if (!db) return [];
+  /**
+   * As linhas de uma consulta. Ficam guardadas até a próxima mudança nos dados: uma tela repete muitas consultas e se
+   * redesenha várias vezes sem nada ter mudado. Por isso ninguém pode alterar o que recebe (o tipo não deixa).
+   */
+  all<T = Row>(sql: string, params: SqlValue[] = []): readonly Readonly<T>[] {
+    if (!this.db) return [];
+    if (this.lidosEm !== this.revisao || this.lidos.size > 600) {
+      this.lidos.clear();
+      this.lidosEm = this.revisao;
+    }
+    const chave = params.length ? `${sql}\n${JSON.stringify(params)}` : sql;
+    let linhas = this.lidos.get(chave) as readonly T[] | undefined;
+    if (!linhas) {
+      linhas = this.consultar<T>(this.db, sql, params);
+      this.lidos.set(chave, linhas);
+    }
+    return linhas;
+  }
+
+  private consultar<T>(db: Database, sql: string, params: SqlValue[]): T[] {
     const stmt = db.prepare(sql);
     try {
       stmt.bind(params);
@@ -81,7 +112,7 @@ class Store {
     }
   }
 
-  get<T = Row>(sql: string, params: SqlValue[] = []): T | undefined {
+  get<T = Row>(sql: string, params: SqlValue[] = []): Readonly<T> | undefined {
     return this.all<T>(sql, params)[0];
   }
 
@@ -121,7 +152,7 @@ class Store {
     const db = this.db;
     if (!db) throw new Error('Nenhuma planilha aberta');
     const undoable = opts.undoable !== false;
-    const snapshot = undoable ? db.export() : null;
+    const snapshot = undoable ? this.copiar() : null;
     db.exec('BEGIN');
     let result: T;
     try {
@@ -143,7 +174,8 @@ class Store {
     }
     if (snapshot) {
       this.undoStack.push(snapshot);
-      if (this.undoStack.length > MAX_DESFAZER) this.undoStack.shift();
+      const cabem = Math.max(10, Math.min(MAX_DESFAZER, Math.floor(MAX_BYTES_DESFAZER / snapshot.length)));
+      if (this.undoStack.length > cabem) this.undoStack.splice(0, this.undoStack.length - cabem);
       this.redoStack = [];
     }
     this.markDirty();
@@ -178,7 +210,7 @@ class Store {
 
   undo(): boolean {
     if (!this.db || !this.SQL || !this.undoStack.length) return false;
-    const atual = this.db.export();
+    const atual = this.copiar();
     const anterior = this.undoStack.pop()!;
     this.redoStack.push(atual);
     this.replaceDb(anterior);
@@ -188,7 +220,7 @@ class Store {
 
   redo(): boolean {
     if (!this.db || !this.SQL || !this.redoStack.length) return false;
-    const atual = this.db.export();
+    const atual = this.copiar();
     const proximo = this.redoStack.pop()!;
     this.undoStack.push(atual);
     this.replaceDb(proximo);
@@ -196,9 +228,16 @@ class Store {
     return true;
   }
 
+  /** Os bytes do banco agora (o que vai para o arquivo .tena). */
+  private copiar(): Uint8Array {
+    const bytes = this.db!.export();
+    ajustar(this.db!); // exportar fecha e abre a conexão
+    return bytes;
+  }
+
   private replaceDb(bytes: Uint8Array) {
     const old = this.db;
-    this.db = new this.SQL!.Database(bytes);
+    this.db = ajustar(new this.SQL!.Database(bytes));
     this.revisao++;
     old?.close();
   }
@@ -207,7 +246,7 @@ class Store {
   async openBytes(bytes: Uint8Array | null, file: FileInfo, init?: (db: Database) => void) {
     const SQL = await loadSQL();
     this.SQL = SQL;
-    const db = bytes ? new SQL.Database(bytes) : new SQL.Database();
+    const db = ajustar(bytes ? new SQL.Database(bytes) : new SQL.Database());
     try {
       if (init) init(db);
       else migrate(db);
@@ -231,7 +270,7 @@ class Store {
 
   exportBytes(): Uint8Array {
     if (!this.db) throw new Error('Nenhuma planilha aberta');
-    return this.db.export();
+    return this.copiar();
   }
 
   close() {

@@ -5,8 +5,9 @@ import { useStore } from '../db/store';
 import { cartoes } from '../db/cartoes';
 import { simularCompra, type ResultadoSimulacao } from '../db/analise';
 import { taxaAnual, taxaImplicita } from '../db/financiamentos';
-import { Field, Modal, MoneyInput, Seg } from '../ui/kit';
+import { Field, Modal, Money, MoneyInput, Seg } from '../ui/kit';
 import { useCelular } from '../ui/celular';
+import { Vlr } from '../ui/privado';
 import { fmtBRL, fmtDate, todayISO } from '../lib/format';
 
 function pctTxt(x: number): string {
@@ -76,8 +77,8 @@ export function PossoComprarDialog(props: { cartaoId?: number; onClose: () => vo
         <div className="alerta small">
           <AlertTriangle size={16} />
           <span>
-            Parcelar em {parcelas}x em vez de pagar {fmtBRL(avista)} à vista equivale a juros de <b>{pctTxt(juros.mensal)} ao mês</b> ({pctTxt(juros.anual)} ao ano).
-            Se você tem o dinheiro e ele rende menos que isso, à vista sai mais barato: economia de <b>{fmtBRL(juros.economia)}</b>.
+            Parcelar em {parcelas}x em vez de pagar <Vlr v={avista} /> à vista equivale a juros de <b>{pctTxt(juros.mensal)} ao mês</b> ({pctTxt(juros.anual)} ao ano).
+            Se você tem o dinheiro e ele rende menos que isso, à vista sai mais barato: economia de <b><Vlr v={juros.economia} /></b>.
           </span>
         </div>
       )}
@@ -90,11 +91,11 @@ export function PossoComprarDialog(props: { cartaoId?: number; onClose: () => vo
               <b style={{ fontSize: '1.15rem' }}>{v === 'folga' ? 'Cabe com folga' : v === 'aperta' ? 'Cabe, mas aperta' : 'Não cabe agora'}</b>
               <span className="small">
                 {v === 'nao-cabe' && res.limite && res.limite.disponivelDepois < 0
-                  ? `Passa do limite do cartão em ${fmtBRL(-res.limite.disponivelDepois)}.`
+                  ? <>Passa do limite do cartão em <Vlr v={-res.limite.disponivelDepois} />.</>
                   : v === 'nao-cabe'
                     ? `A conta ficaria negativa a partir de ${fmtDate(res.depois.primeiroNegativo)}.`
                     : v === 'aperta'
-                      ? `O saldo mais baixo do ano ficaria em ${fmtBRL(res.depois.minimo.saldo)}.`
+                      ? <>O saldo mais baixo do ano ficaria em <Vlr v={res.depois.minimo.saldo} />.</>
                       : 'A previsão continua positiva em todos os dias dos próximos 12 meses.'}
               </span>
             </div>
@@ -102,10 +103,14 @@ export function PossoComprarDialog(props: { cartaoId?: number; onClose: () => vo
           <table className="grade comparacao">
             <thead><tr><th /><th className="right">Sem a compra</th><th className="right">Com a compra</th></tr></thead>
             <tbody>
-              <tr><td>Livre para gastar neste mês</td><td className="right num">{fmtBRL(res.antes.livreMes)}</td><td className="right num bold">{fmtBRL(res.depois.livreMes)}</td></tr>
-              <tr><td>Saldo mais baixo em 12 meses</td><td className="right num">{fmtBRL(res.antes.minimo.saldo)} <span className="tiny muted">{fmtDate(res.antes.minimo.data)}</span></td><td className={`right num bold ${res.depois.minimo.saldo < 0 ? 'neg' : ''}`}>{fmtBRL(res.depois.minimo.saldo)} <span className="tiny muted">{fmtDate(res.depois.minimo.data)}</span></td></tr>
-              <tr><td>Dias no vermelho</td><td className="right num">{res.antes.diasNegativos}</td><td className={`right num bold ${res.depois.diasNegativos > res.antes.diasNegativos ? 'neg' : ''}`}>{res.depois.diasNegativos}</td></tr>
-              {res.limite && <tr><td>Limite disponível no cartão</td><td className="right num">{fmtBRL(res.limite.disponivelAntes)}</td><td className={`right num bold ${res.limite.disponivelDepois < 0 ? 'neg' : ''}`}>{fmtBRL(res.limite.disponivelDepois)}</td></tr>}
+              <tr><td>Livre para gastar neste mês</td><td className="right"><Money v={res.antes.livreMes} /></td><td className="right bold"><Money v={res.depois.livreMes} /></td></tr>
+              <tr>
+                <td>Saldo mais baixo em 12 meses</td>
+                <td className="right"><Money v={res.antes.minimo.saldo} /> <span className="tiny muted">{fmtDate(res.antes.minimo.data)}</span></td>
+                <td className="right bold"><Money v={res.depois.minimo.saldo} /> <span className="tiny muted">{fmtDate(res.depois.minimo.data)}</span></td>
+              </tr>
+              <tr><td>Dias no vermelho</td><td className="right">{res.antes.diasNegativos}</td><td className={`right bold ${res.depois.diasNegativos > res.antes.diasNegativos ? 'neg' : ''}`}>{res.depois.diasNegativos}</td></tr>
+              {res.limite && <tr><td>Limite disponível no cartão</td><td className="right"><Money v={res.limite.disponivelAntes} /></td><td className="right bold"><Money v={res.limite.disponivelDepois} /></td></tr>}
             </tbody>
           </table>
           <span className="tiny muted">Considera só a conta do dia a dia (sem poupança e investimentos) e tudo o que já está lançado para os próximos meses.</span>

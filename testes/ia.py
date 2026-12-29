@@ -103,7 +103,7 @@ with sync_playwright() as p:
     check('pergunta de fora: não inventa', r.get('acao') == 'nao-entendi', r)
     for frase, assunto, trecho in [
         ('quanto posso gastar?', 'livre', 'gastar'),
-        ('qual meu saldo?', 'saldo', 'Em conta hoje'),
+        ('qual meu saldo?', 'saldo', 'Saldo atual'),
         ('quanto gastei com alimentação este mês?', 'gastos', 'alimentação'),
         ('o que vence esta semana?', 'vencimentos', ''),
         ('quanto está a fatura do nubank?', 'fatura', 'R$ 3.500,00'),
@@ -133,7 +133,7 @@ with sync_playwright() as p:
       const depois = c.saldoDisponivelHoje();
       feito.desfazer();
       return { caiu: antes - depois, volta: c.saldoDisponivelHoje() === antes, texto: feito.texto }; }""")
-    check('gasto no débito baixa o saldo e o desfazer devolve', r['caiu'] == 23000 and r['volta'] and 'Em conta hoje' in r['texto'], r)
+    check('gasto no débito baixa o saldo e o desfazer devolve', r['caiu'] == 23000 and r['volta'] and 'Saldo atual' in r['texto'], r)
     r = pg.evaluate("""() => { const t = window.__tena, a = t.assistente, s = t.store;
       const n = () => Number(s.value('SELECT count(*) FROM compras'));
       const antes = n();
@@ -228,9 +228,9 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: erros2.append(str(e)))
     pg.goto(URL); pg.wait_for_timeout(800)
     pg.evaluate("async () => { await window.__tena.file.abrirExemplo(); }"); pg.wait_for_timeout(1200)
-    saldo = pg.locator('.hz-saldo')
+    saldo = pg.locator('.hz-valor')
     caixa = saldo.bounding_box()
-    check('"Em conta hoje" aparece na primeira tela do celular', saldo.count() == 1 and caixa and caixa['y'] + caixa['height'] < 760 and 'Em conta hoje' in saldo.inner_text(), caixa)
+    check('o saldo atual aparece no alto da primeira tela do celular', saldo.count() == 1 and caixa and caixa['y'] + caixa['height'] < 420 and 'Saldo atual' in saldo.inner_text(), caixa)
     botoes = pg.locator('.hz-acoes').inner_text()
     mes = pg.evaluate("() => new Date().toLocaleDateString('pt-BR', { month: 'long' })")
     check('botões dizem o mês ("Abrir dezembro")', f'Abrir {mes}' in botoes and f'Extrato de {mes}' in botoes, botoes)
@@ -242,7 +242,7 @@ with sync_playwright() as p:
     caixinha.scroll_into_view_if_needed(); caixinha.click(); pg.wait_for_timeout(600)
     aviso = pg.locator('.toast').first.inner_text()
     largura_aviso = pg.locator('.toast').first.bounding_box()['width']
-    check('aviso de pagamento mostra o saldo novo e explica o livre', 'Em conta hoje' in aviso and 'já contava' in aviso, aviso)
+    check('aviso de pagamento mostra o saldo novo e explica o livre', 'Saldo atual' in aviso and 'já contava' in aviso, aviso)
     check('aviso usa a largura da tela (não vira uma coluna estreita)', largura_aviso > 300, largura_aviso)
     pg.locator('.doca-menu').click(); pg.wait_for_timeout(300)
     pg.locator('.painel-telas button', has_text='Tena AI').click(); pg.wait_for_timeout(500)

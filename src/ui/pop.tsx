@@ -161,7 +161,7 @@ export function PopLinhas(props: { linhas: { r: ReactNode; v: ReactNode; forte?:
       {props.linhas.map((l, i) => (
         <div key={i} className={l.forte ? 'forte' : ''}>
           <span>{l.r}</span>
-          <span className="num">{l.v}</span>
+          <span className={typeof l.v === 'string' && !l.v.includes('R$') ? 'num dia' : 'num'}>{l.v}</span>
         </div>
       ))}
     </div>

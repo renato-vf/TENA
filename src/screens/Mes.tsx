@@ -23,6 +23,7 @@ import { toqueNaLinha, useCelular, verboTocar } from '../ui/celular';
 import { BookHeart, Lock, NotebookPen } from 'lucide-react';
 import { addMonths, currentYm, dateInMonth, dayOf, daysInMonth, fmtBRL, fmtDate, fmtDayMonth, monthLabel, monthShort, plural, todayISO } from '../lib/format';
 import { toastDesfazer } from '../ui/desfazer';
+import { comValores, Vlr } from '../ui/privado';
 
 export function MesNav(props: { ym: string; setYm: (ym: string) => void }) {
   const celular = useCelular();
@@ -49,7 +50,7 @@ export function MesNav(props: { ym: string; setYm: (ym: string) => void }) {
   );
 }
 
-export function SituacaoMes({ r, ym }: { r: ResumoMes; ym: string }) {
+function SituacaoMes({ r, ym }: { r: ResumoMes; ym: string }) {
   const livre = livreParaGastar(ym);
   const nada = semDados(livre);
   const atual = r.fase === 'atual';
@@ -62,11 +63,11 @@ export function SituacaoMes({ r, ym }: { r: ResumoMes; ym: string }) {
         <p className="pop-texto">
           {r.inicioConta ? `Saldo que você informou para ${fmtDayMonth(r.inicioConta)}.` : r.fase === 'futuro' ? 'Previsto: o que deve sobrar dos meses anteriores.' : 'O que havia nas suas contas no dia 1º.'}
         </p>
-        {r.ajustes !== 0 && <p className="pop-nota">Inclui {fmtBRL(r.ajustes)} de ajustes de saldo.</p>}
+        {r.ajustes !== 0 && <p className="pop-nota">Inclui <Vlr v={r.ajustes} /> de ajustes de saldo.</p>}
       </Pop>
       <Pop className="kpi-celula" titulo="Entradas do mês" rotulo="Entradas: detalhes"
         alvo={<>{label('Entradas')}<MoneyVivo v={r.entrou + r.vaiEntrar} className="value pos" />
-          {atual && r.atrasoAnterior.entradas > 0 && <span className="kpi-alerta warn-text">inclui {fmtBRL(r.atrasoAnterior.entradas)} atrasado</span>}</>}>
+          {atual && r.atrasoAnterior.entradas > 0 && <span className="kpi-alerta warn-text">inclui <Vlr v={r.atrasoAnterior.entradas} /> atrasado</span>}</>}>
         <PopLinhas linhas={[
           { r: 'Já recebido', v: fmtBRL(r.entrou) },
           { r: r.fase === 'passado' ? 'Ficou sem receber' : 'Falta receber', v: fmtBRL(r.vaiEntrar) },
@@ -75,7 +76,7 @@ export function SituacaoMes({ r, ym }: { r: ResumoMes; ym: string }) {
       </Pop>
       <Pop className="kpi-celula" titulo="Saídas do mês" rotulo="Saídas: detalhes"
         alvo={<>{label('Saídas')}<MoneyVivo v={-(r.saiu + r.vaiSair)} className="value" />
-          {atual && r.atrasoAnterior.saidas > 0 && <span className="kpi-alerta neg">inclui {fmtBRL(r.atrasoAnterior.saidas)} em atraso</span>}</>}>
+          {atual && r.atrasoAnterior.saidas > 0 && <span className="kpi-alerta neg">inclui <Vlr v={r.atrasoAnterior.saidas} /> em atraso</span>}</>}>
         <PopLinhas linhas={[
           { r: 'Já pago', v: fmtBRL(r.saiu) },
           { r: r.fase === 'passado' ? 'Ficou sem pagar' : 'Falta pagar', v: fmtBRL(r.vaiSair) },
@@ -102,8 +103,8 @@ export function SituacaoMes({ r, ym }: { r: ResumoMes; ym: string }) {
               {!nada && <span className="kpi-alerta"><Semaforo livre={livre.livre} porDia={livre.porDia} /></span>}</>}>
             <p className="pop-texto">
               {livre.livre > 0
-                ? <>Cerca de <b>{fmtBRL(livre.porDia)} por dia</b> até o fim do mês, sem o saldo ficar negativo.</>
-                : livre.minimo && livre.livre < 0 ? <>Faltam <b>{fmtBRL(-livre.livre)}</b> no dia {dayOf(livre.minimo.data)} {paraQueFalta(livre)}.</> : nada ? 'Lance as entradas e as contas do mês para ver quanto sobra.' : 'Sem folga neste mês.'}
+                ? <>Cerca de <b><Vlr v={livre.porDia} /> por dia</b> até o fim do mês, sem o saldo ficar negativo.</>
+                : livre.minimo && livre.livre < 0 ? <>Faltam <b><Vlr v={-livre.livre} /></b> no dia {dayOf(livre.minimo.data)} {comValores(paraQueFalta(livre))}.</> : nada ? 'Lance as entradas e as contas do mês para ver quanto sobra.' : 'Sem folga neste mês.'}
             </p>
             {livre.minimo && !nada && <p className="pop-nota">O saldo mais baixo do mês é no dia {dayOf(livre.minimo.data)}.</p>}
           </Pop>
@@ -182,7 +183,7 @@ function ValorPago({ l }: { l: LancamentoView }) {
   if (l.status !== 'pago' || l.valor_pago === l.valor_previsto || l.valor_pago === null) return null;
   return (
     <span className="pago-dif num" title={`${l.tipo === 'entrada' ? 'Recebido' : 'Pago'} em ${fmtDate(l.data_pagamento)}`}>
-      {l.tipo === 'entrada' ? 'recebido' : 'pago'} {fmtBRL(l.valor_pago)}
+      {l.tipo === 'entrada' ? 'recebido' : 'pago'} <Vlr v={l.valor_pago} />
     </span>
   );
 }
@@ -198,7 +199,7 @@ function LinhaSomenteLeitura({ l, simples, abrir }: { l: LancamentoView; simples
   return (
     <tr className={`${l.status === 'pago' ? 'pago' : ''} ${atrasado ? 'atrasado' : ''}`} style={l.status === 'cancelado' ? { opacity: 0.5 } : undefined} onClick={toqueNaLinha(() => abrir({ id: l.id }))}>
       <td className="w-check"><CaixaTravada l={l} /></td>
-      <td className="w-dia"><span className="num">{fmtDayMonth(l.vencimento)}</span>{situacaoNaData(l)}{celular && simples && tagsDoItem(l)}</td>
+      <td className="w-dia"><span className="num dia">{fmtDayMonth(l.vencimento)}</span>{situacaoNaData(l)}{celular && simples && tagsDoItem(l)}</td>
       <td><div className="row" style={{ gap: '0.375rem' }}><span className="grow desc-text">{l.descricao}</span>{!celular && tagsDoItem(l)}</div></td>
       {!simples && <td className="w-cat-cel" style={{ width: '11rem' }}>{l.categoria_nome ? <span className="cat-txt ellipsis">{l.categoria_icone} {l.categoria_nome}</span> : null}{celular && tagsDoItem(l)}</td>}
       <td className="w-valor"><span className="num">{fmtBRL(l.valor_previsto)}</span><ValorPago l={l} /></td>
@@ -221,12 +222,12 @@ function LinhaItem({ l, simples, abrir }: { l: LancamentoView; simples: boolean;
       <td className="w-check">{!cancelado && <PayBox l={l} />}</td>
       <td className="w-dia">
         {celular ? (
-          <><span className="num">{fmtDayMonth(l.vencimento)}</span>{situacaoNaData(l)}</>
+          <><span className="num dia">{fmtDayMonth(l.vencimento)}</span>{situacaoNaData(l)}</>
         ) : (
           <EditDay
             value={dayOf(l.vencimento)}
             max={daysInMonth(l.vencimento.slice(0, 7))}
-            render={<><span className="num">{fmtDayMonth(l.vencimento)}</span>{situacaoNaData(l)}</>}
+            render={<><span className="num dia">{fmtDayMonth(l.vencimento)}</span>{situacaoNaData(l)}</>}
             onSave={(d) => editar({ vencimento: dateInMonth(l.vencimento.slice(0, 7), d) })}
           />
         )}
@@ -383,7 +384,7 @@ function LinhaFatura({ l, simples, ro }: { l: LancamentoView; simples: boolean; 
     <>
       <tr className={`${l.status === 'pago' ? 'pago' : ''} ${atrasado ? 'atrasado' : ''} linha-fatura`} onClick={toqueNaLinha(() => setAberto((v) => !v))}>
         <td className="w-check">{ro ? <CaixaTravada l={l} /> : <PayBox l={l} />}</td>
-        <td className="w-dia"><span className="num">{fmtDayMonth(l.vencimento)}</span>{situacaoNaData(l)}{celular && <><span className="ponto" aria-hidden="true">·</span>{plural(qtd, 'compra', 'compras')}</>}</td>
+        <td className="w-dia"><span className="num dia">{fmtDayMonth(l.vencimento)}</span>{situacaoNaData(l)}{celular && <><span className="ponto" aria-hidden="true">·</span>{plural(qtd, 'compra', 'compras')}</>}</td>
         <td>
           <div className="row" style={{ gap: '0.375rem' }}>
             <button className="cell-edit grow" style={{ textAlign: 'left' }} onClick={() => setAberto((v) => !v)} aria-expanded={aberto} title="Ver as compras desta fatura">
@@ -410,7 +411,7 @@ function LinhaFatura({ l, simples, ro }: { l: LancamentoView; simples: boolean; 
       {aberto && itens.map((i) => (
         <tr key={`${i.compra_id}-${i.competencia}`} className="sub-item">
           <td />
-          <td className="w-dia num tiny muted">{fmtDayMonth(i.data)}</td>
+          <td className="w-dia num dia tiny muted">{fmtDayMonth(i.data)}</td>
           <td className="small">
             {i.descricao} {i.parcelas ? <span className="tag">{i.parcela}/{i.parcelas}</span> : i.mensal ? <span className="tag">mensal</span> : null}
           </td>
@@ -524,7 +525,7 @@ function AtrasadasAnteriores({ ym }: { ym: string }) {
           {itens.map((l) => (
             <tr key={l.id} className="atrasado">
               <td className="w-check"><PayBox l={l} /></td>
-              <td className="w-dia num">{fmtDayMonth(l.vencimento)}</td>
+              <td className="w-dia num dia">{fmtDayMonth(l.vencimento)}</td>
               <td>{l.descricao} <span className="tag">{monthShort(l.competencia)}</span></td>
               <td className="small muted">{l.secao_nome}</td>
               <td className="w-valor valor"><Money v={l.tipo === 'entrada' ? l.valor_previsto : -l.valor_previsto} /></td>

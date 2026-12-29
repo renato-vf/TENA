@@ -38,7 +38,7 @@ JOIN secoes s ON s.id = l.secao_id
 LEFT JOIN categorias c ON c.id = l.categoria_id
 LEFT JOIN contas ct ON ct.id = l.conta_id`;
 
-export function lancView(where: string, params: (string | number | null)[] = [], order = 'l.vencimento, l.id'): LancamentoView[] {
+export function lancView(where: string, params: (string | number | null)[] = [], order = 'l.vencimento, l.id'): readonly LancamentoView[] {
   return store.all<LancamentoView>(`${LANC_VIEW_SQL} WHERE ${where} ORDER BY ${order}`, params);
 }
 
@@ -50,7 +50,7 @@ export function getRec(id: number): Recorrencia | undefined {
   return store.get<Recorrencia>('SELECT * FROM recorrencias WHERE id = ?', [id]);
 }
 
-export function secoes(incluirInativas = false): Secao[] {
+export function secoes(incluirInativas = false): readonly Secao[] {
   return store.all<Secao>(`SELECT * FROM secoes ${incluirInativas ? '' : 'WHERE ativa = 1'} ORDER BY ordem, id`);
 }
 
@@ -81,7 +81,7 @@ export function categoriaPorNome(nomes: string[], tipo: Tipo = 'saida'): number 
   return null;
 }
 
-export function contas(incluirInativas = false): Conta[] {
+export function contas(incluirInativas = false): readonly Conta[] {
   return store.all<Conta>(`SELECT * FROM contas ${incluirInativas ? '' : 'WHERE ativa = 1'} ORDER BY ordem, id`);
 }
 

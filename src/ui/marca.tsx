@@ -3,7 +3,7 @@
 // fontes externas.
 import { useId } from 'react';
 
-export const MARCA = {
+const MARCA = {
   petroleo: '#02505b',
   petroleoClaro: '#015359',
   petroleoEscuro: '#01394c',
@@ -66,16 +66,6 @@ export function PalavraTrifena({ altura = 20, className }: { altura?: number; cl
       <path d={PALAVRA} fill="var(--marca-tinta)" stroke="var(--marca-tinta)" strokeWidth="16" strokeLinejoin="round" />
       <path d={FOLHINHA} fill="var(--marca-folha)" />
     </svg>
-  );
-}
-
-/** Assinatura completa: T de folhas + nome. */
-export function AssinaturaTrifena({ altura = 40 }: { altura?: number }) {
-  return (
-    <span className="assinatura" style={{ gap: altura * 0.18 }}>
-      <MarcaT size={altura * 1.12} />
-      <PalavraTrifena altura={altura * 0.8} />
-    </span>
   );
 }
 

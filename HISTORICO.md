@@ -1,5 +1,24 @@
 # Histórico
 
+## 5.6 · dezembro de 2026
+
+- **O Início começa pelo saldo atual**: ele é o número grande, e o livre para gastar vem logo abaixo, com o quanto dá
+  por dia. A poupança sai do painel. A soma de todas as contas fica na linha de baixo, e abre o saldo de cada uma.
+- **O gráfico dos próximos 30 dias numa aba** (no celular): abre com um toque, na mesma página, e guarda com outro.
+- **Rolar a página não acende mais nenhum gráfico**. Para ver um dia ou um mês, toque no gráfico ou deslize o dedo para
+  os lados. Vale para todos os gráficos do app, também no tablet.
+- **Esconder valores, agora de verdade**: o borrão cresce com a letra, então o número grande não dá mais para ler, e
+  nenhum valor fica de fora (frases, gráficos, avisos, janelas, relatórios e respostas do Tena AI). Datas e nomes
+  continuam legíveis, e as janelas ganharam o olho no cabeçalho para mostrar tudo de novo.
+- **O app abre pela tela inicial** (iPhone), com a última planilha pronta para abrir. Quem preferir entra direto nela:
+  Configurações › Geral › Abertura. Depois de 15 minutos fora, voltar ao app é como abrir de novo; com uma janela
+  aberta, nada fecha.
+- A tela inicial usa o tema e o tamanho da letra da última planilha.
+- **Mais rápido e mais leve**: as consultas ao banco ficam guardadas até a próxima mudança. Num teste com 3.400
+  lançamentos e o processador quatro vezes mais lento, abrir a planilha caiu de cerca de 0,7 s para 0,4 s, voltar ao
+  Início, de 0,13 s para 0,03 s, e abrir Lançamentos, de 0,8 s para 0,3 s. O "desfazer" passou a ter um limite de
+  memória, e o painel do computador não fica mais animado o tempo todo.
+
 ## 5.5 · dezembro de 2026
 
 - **O app agora se chama Trifena**: nas telas, nos PDFs, no Excel, na agenda, no ícone do iPhone e no atalho do

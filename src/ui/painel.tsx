@@ -6,13 +6,13 @@ import { useSaida } from './kit';
 import { IconeTrifena } from './marca';
 import { useVoltar } from './voltar';
 
-export interface TelaDoPainel {
+interface TelaDoPainel {
   id: string;
   rotulo: string;
   icone: ReactNode;
 }
 
-export interface AcaoDoPainel {
+interface AcaoDoPainel {
   rotulo: string;
   icone: ReactNode;
   fn: () => void;

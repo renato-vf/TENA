@@ -10,6 +10,7 @@ import { dayOf, fmtBRL, fmtDate, fmtDayMonth, lastDay, monthLabel, monthName, pl
 import { Info as InfoPop } from '../ui/pop';
 import { useCelular } from '../ui/celular';
 import { enviarPdf, montaPdf } from '../ui/pdf';
+import { comValores, Vlr } from '../ui/privado';
 import { pdfExtrato } from '../pdf/documentos';
 
 export function ExtratoScreen(props: { ym: string; setYm: (ym: string) => void }) {
@@ -62,17 +63,17 @@ export function ExtratoScreen(props: { ym: string; setYm: (ym: string) => void }
         <div className="card kpi">
           <span className="label">Entradas</span>
           <Money v={totalEntradas} className="value pos" />
-          <span className="hint">{r.fase === 'atual' ? `${fmtBRL(r.entrou)} já recebido` : r.fase === 'passado' ? 'recebidas' : 'previstas'}</span>
+          <span className="hint">{r.fase === 'atual' ? <><Vlr v={r.entrou} /> já recebido</> : r.fase === 'passado' ? 'recebidas' : 'previstas'}</span>
         </div>
         <div className="card kpi">
           <span className="label">Saídas</span>
           <Money v={-totalSaidas} className="value" />
-          <span className="hint">{r.fase === 'atual' ? `${fmtBRL(r.saiu)} já pago` : r.fase === 'passado' ? 'pagas' : 'previstas'}</span>
+          <span className="hint">{r.fase === 'atual' ? <><Vlr v={r.saiu} /> já pago</> : r.fase === 'passado' ? 'pagas' : 'previstas'}</span>
         </div>
         <div className="card kpi destaque">
           <span className="label">{r.fase === 'passado' ? 'Saldo no fim' : 'Previsto no fim do mês'}</span>
           <Money v={r.fim} className="value" />
-          <span className="hint">{r.fase === 'atual' && r.saldoHoje !== null ? `hoje: ${fmtBRL(r.saldoHoje)}` : `em ${fmtDate(lastDay(ym))}`}</span>
+          <span className="hint">{r.fase === 'atual' && r.saldoHoje !== null ? <>hoje: <Vlr v={r.saldoHoje} /></> : `em ${fmtDate(lastDay(ym))}`}</span>
         </div>
       </div>
 
@@ -85,7 +86,7 @@ export function ExtratoScreen(props: { ym: string; setYm: (ym: string) => void }
                 <InfoPop titulo="Como é calculado" largura={360}>
                   <p>Somando tudo o que ainda vai entrar e sair até {fmtDate(lastDay(ym))}, o Trifena acha o dia em que o saldo fica mais baixo. O livre para gastar é esse menor saldo: o quanto dá para gastar sem a conta ficar negativa em nenhum dia.</p>
                   <p className="pop-nota">
-                    {livre.margem ? `Já descontada a margem de segurança de ${fmtBRL(livre.margem)}. ` : ''}
+                    {livre.margem ? <>Já descontada a margem de segurança de <Vlr v={livre.margem} />. </> : ''}
                     {livre.conservador ? 'Modo conservador: só conta o dinheiro que já entrou.' : 'Conta também as entradas previstas que ainda não chegaram.'}{' '}
                     {livre.contasFora.length ? `Não entram: ${livre.contasFora.join(', ')}. ` : ''}
                     Dá para ajustar em Configurações › Quanto posso gastar.
@@ -95,13 +96,13 @@ export function ExtratoScreen(props: { ym: string; setYm: (ym: string) => void }
               <span className={`livre-num num ${livre.livre <= 0 && !nada ? 'neg' : ''}`}>{fmtBRL(Math.max(0, livre.livre))}</span>
               <span className="row wrap">
                 {!nada && <Semaforo livre={livre.livre} porDia={livre.porDia} />}
-                {livre.livre > 0 && <span className="muted">≈ <b>{fmtBRL(livre.porDia)}</b> por dia nos {livre.dias} dias que faltam</span>}
+                {livre.livre > 0 && <span className="muted">≈ <b><Vlr v={livre.porDia} /></b> por dia nos {livre.dias} dias que faltam</span>}
               </span>
             </div>
             {livre.minimo && !nada && (
               <p className="livre-minimo">
                 Menor saldo previsto: <b className={`num ${livre.minimo.saldo < 0 ? 'neg' : ''}`}>{fmtBRL(livre.minimo.saldo)}</b>, no dia {dayOf(livre.minimo.data)} ({weekday(livre.minimo.data)}).
-                {livre.livre < 0 && <span className="neg"> Faltam {fmtBRL(-livre.livre)}{livre.margem ? ` ${paraQueFalta(livre)}` : ''}: segure os gastos extras ou antecipe uma entrada.</span>}
+                {livre.livre < 0 && <span className="neg"> Faltam <Vlr v={-livre.livre} />{livre.margem ? comValores(` ${paraQueFalta(livre)}`) : ''}: segure os gastos extras ou antecipe uma entrada.</span>}
               </p>
             )}
           </div>
@@ -144,7 +145,7 @@ export function ExtratoScreen(props: { ym: string; setYm: (ym: string) => void }
               </thead>
               <tbody>
                 <tr>
-                  <td className="num muted">{fmtDayMonth(`${ym}-01`)}</td>
+                  <td className="num dia muted">{fmtDayMonth(`${ym}-01`)}</td>
                   <td className="muted">{celular ? 'Saldo no dia 1º' : 'Saldo no início do mês'}</td>
                   <td className="sem-impressao" />
                   <td />
@@ -154,7 +155,7 @@ export function ExtratoScreen(props: { ym: string; setYm: (ym: string) => void }
                 </tr>
                 {linhas.map((l) => l.situacao === 'saldo-inicial' ? (
                   <tr key={`conta${l.id}`}>
-                    <td className="num">{fmtDayMonth(l.data)}</td>
+                    <td className="num dia">{fmtDayMonth(l.data)}</td>
                     <td className="bold">{l.descricao}</td>
                     <td className="sem-impressao" />
                     <td />
@@ -164,7 +165,7 @@ export function ExtratoScreen(props: { ym: string; setYm: (ym: string) => void }
                   </tr>
                 ) : (
                   <tr key={`${l.id}-${l.situacao}`} className={`linha-saldo ${l.situacao !== 'pago' ? 'previsto' : 'feito'}`}>
-                    <td className="num">{fmtDayMonth(l.data)}</td>
+                    <td className="num dia">{fmtDayMonth(l.data)}</td>
                     <td>
                       {l.descricao}
                       {l.parcela && !celular && <span className="tag" style={{ marginLeft: 6 }}>{l.parcela}</span>}

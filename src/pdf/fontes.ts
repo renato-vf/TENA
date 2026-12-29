@@ -1,6 +1,6 @@
 // Gerado por scripts/fontes-pdf.py (não edite). Instrument Sans e Bricolage Grotesque, licença SIL OFL 1.1,
 // só com as letras do português, já comprimidas (zlib) do jeito que o PDF guarda.
-export interface FontePdf { nome: string; larguras: number[]; caixa: number[]; sobe: number; desce: number; maiuscula: number; tamanho: number; dados: string }
+interface FontePdf { nome: string; larguras: number[]; caixa: number[]; sobe: number; desce: number; maiuscula: number; tamanho: number; dados: string }
 
 export type NomeFonte = 'normal' | 'forte' | 'titulo';
 

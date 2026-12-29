@@ -3,13 +3,17 @@
 import { abertoComoApp, MODO_APARELHO, pedirArmazenamentoDuradouro } from '../db/aparelho';
 import { store } from '../db/store';
 import { guardarNoAparelho } from '../db/file';
+import { lembrarLugar } from './navegar';
 import { toast } from './servicos';
 
 /** A página veio do pacote para instalar (site com manifest e service worker). */
 const INSTALAVEL = typeof document !== 'undefined' && !!document.querySelector('meta[name="tena-app"]');
 
 async function recarregar() {
-  if (MODO_APARELHO && store.isOpen && store.dirty && !store.file.isExample) await guardarNoAparelho();
+  if (MODO_APARELHO && store.isOpen && !store.file.isExample) {
+    if (store.dirty) await guardarNoAparelho();
+    lembrarLugar();
+  }
   location.reload();
 }
 

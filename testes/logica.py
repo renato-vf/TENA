@@ -16,6 +16,7 @@ with sync_playwright() as p:
     logs = []
     pg.on('console', lambda m: logs.append(f'{m.type}: {m.text}') if m.type in ('error',) else None)
     pg.on('pageerror', lambda e: logs.append(f'PAGEERROR: {e}'))
+    pg.clock.set_fixed_time('2026-12-14T10:00:00')  # as contas abaixo foram feitas à mão para este dia
     pg.goto(APP); pg.wait_for_timeout(900)
 
     r = pg.evaluate("""async (b64) => {

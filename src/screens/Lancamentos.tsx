@@ -1,6 +1,6 @@
 // Todos os lançamentos numa grade, como uma planilha: filtros, busca,
 // ordenação por coluna, edição e exportação do que está filtrado.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Download, LayoutList, Search, SlidersHorizontal } from 'lucide-react';
 import { store, useStore } from '../db/store';
 import { lancView, secoes } from '../db/ops';
@@ -13,11 +13,15 @@ import { currentYm, fmtBRL, fmtDate, plural, todayISO } from '../lib/format';
 import { Info } from '../ui/pop';
 import { useDaTela } from '../ui/voltar';
 import { useCelular, verboTocar } from '../ui/celular';
+import { Vlr } from '../ui/privado';
 
 type Coluna = 'vencimento' | 'descricao' | 'secao' | 'categoria' | 'conta' | 'previsto' | 'pago' | 'pagamento' | 'situacao';
 
 const situacao = (l: LancamentoView, hoje: string) =>
   l.status === 'pago' ? 'pago' : l.status === 'cancelado' ? 'cancelado' : l.vencimento < hoje ? 'atrasado' : 'em aberto';
+
+/** Linhas desenhadas de cada vez: a lista cresce sozinha quando a pessoa chega perto do fim. */
+const LEVA = 80;
 
 /** "05/10/26": no celular, a data cabe na linha da categoria. */
 const dataCurta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
@@ -36,7 +40,8 @@ export function LancamentosScreen() {
   const [filtrosAbertos, setFiltrosAbertos] = useDaTela('l-filtrosAbertos', false);
   const filtrosAtivos = [de !== `${ano}-01`, ate !== `${ano}-12`, tipo, secaoId, categoriaId, status].filter(Boolean).length;
   const [ordem, setOrdem] = useDaTela<{ col: Coluna; asc: boolean }>('l-ordem', { col: 'vencimento', asc: true });
-  const [limite, setLimite] = useDaTela('l-limite', 300);
+  const [limite, setLimite] = useDaTela('l-limite', LEVA);
+  const fimDaLista = useRef<HTMLDivElement>(null);
   const [editar, setEditar] = useState<number | null>(null);
   const hoje = todayISO();
 
@@ -77,6 +82,15 @@ export function LancamentosScreen() {
     });
     return lista;
   }, [todos, tipo, secaoId, categoriaId, status, busca, ordem, hoje]);
+
+  const faltam = filtrados.length - limite;
+  useEffect(() => {
+    const el = fimDaLista.current;
+    if (!el || faltam <= 0) return;
+    const io = new IntersectionObserver((vistos) => vistos.some((v) => v.isIntersecting) && setLimite((l) => l + LEVA), { rootMargin: '900px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [faltam, setLimite]);
 
   const totPrev = filtrados.reduce((s, l) => s + (l.tipo === 'entrada' ? 1 : -1) * l.valor_previsto, 0);
   const totPago = filtrados.reduce((s, l) => s + (l.status === 'pago' ? (l.tipo === 'entrada' ? 1 : -1) * (l.valor_pago ?? 0) : 0), 0);
@@ -204,14 +218,14 @@ export function LancamentosScreen() {
                     setEditar(l.id);
                   }}>
                     <td className="w-check">{l.status !== 'cancelado' && <PayBox l={l} />}</td>
-                    {!celular && <td className="num">{fmtDate(l.vencimento)}</td>}
+                    {!celular && <td className="num dia">{fmtDate(l.vencimento)}</td>}
                     <td>
                       <div className="lanc-desc">
                         <span className="desc-text">{l.descricao}</span>
                         {l.parcelas ? <span className="tag">{l.parcela}/{l.parcelas}</span> : null}
                       </div>
                       {celular ? (
-                        <span className="lanc-meta"><span className="bolinha" style={{ background: l.secao_cor }} /><span className="num">{dataCurta(l.vencimento)}</span> · {l.categoria_nome ? `${l.categoria_icone ?? ''} ${l.categoria_nome}` : l.secao_nome}</span>
+                        <span className="lanc-meta"><span className="bolinha" style={{ background: l.secao_cor }} /><span className="num dia">{dataCurta(l.vencimento)}</span> · {l.categoria_nome ? `${l.categoria_icone ?? ''} ${l.categoria_nome}` : l.secao_nome}</span>
                       ) : (
                         <span className="lanc-meta"><span className="bolinha" style={{ background: l.secao_cor }} />{l.secao_nome}{l.categoria_nome ? ` · ${l.categoria_icone ?? ''} ${l.categoria_nome}` : ''}</span>
                       )}
@@ -219,7 +233,7 @@ export function LancamentosScreen() {
                     {variasContas && !celular && <td className="small muted" style={{ whiteSpace: 'nowrap' }}>{l.conta_nome}</td>}
                     <td className="valor">
                       <Money v={(l.tipo === 'entrada' ? 1 : -1) * (l.status === 'pago' ? l.valor_pago ?? 0 : l.valor_previsto)} colorir={l.tipo === 'entrada'} />
-                      {l.status === 'pago' && l.valor_pago !== l.valor_previsto && <span className="pago-dif">previsto {fmtBRL(l.valor_previsto)}</span>}
+                      {l.status === 'pago' && l.valor_pago !== l.valor_previsto && <span className="pago-dif">previsto <Vlr v={l.valor_previsto} /></span>}
                     </td>
                     <td className="lanc-sit">
                       {/* No celular o círculo marcado já diz que foi pago. */}
@@ -233,9 +247,9 @@ export function LancamentosScreen() {
             </tbody>
           </table>
         </div>}
-        {filtrados.length > limite && (
-          <div style={{ padding: '0.75rem' }}>
-            <button className="btn" onClick={() => setLimite((l) => l + 500)}>Mostrar mais ({filtrados.length - limite} restantes)</button>
+        {faltam > 0 && (
+          <div ref={fimDaLista} style={{ padding: '0.75rem' }}>
+            <button className="btn" onClick={() => setLimite((l) => l + 500)}>Mostrar mais ({faltam} restantes)</button>
           </div>
         )}
       </div>

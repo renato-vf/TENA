@@ -1,6 +1,7 @@
 """5.4: o celular do jeito do iPhone. Voltar arrastando da borda, puxar as janelas para baixo, o botão Menu,
 bordas limpas e tamanho da letra na hora. Toques de verdade (fone.py)."""
 import io, sys
+from datetime import date
 from PIL import Image
 from playwright.sync_api import sync_playwright
 from fone import Fone, servir
@@ -12,6 +13,8 @@ def check(n, c, i=''):
     if not c: falhas.append(n)
 
 URL, _ = servir(APP_IPHONE, 8771)
+NOMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+MES, SEGUINTE = NOMES[date.today().month - 1], NOMES[date.today().month % 12]
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--overscroll-history-navigation=0'])
@@ -43,7 +46,7 @@ with sync_playwright() as p:
     f.tocar_em('.doca-menu')
     check('abrir o menu não tira a página do lugar', f.rolagem() == 620, f.rolagem())
     f.tocar_em('.painel-telas button:has-text("Mês")', espera=600)
-    check('abriu o Mês pelo menu, no começo da página', 'Dezembro' in f.titulo() and f.rolagem() == 0, (f.titulo(), f.rolagem()))
+    check('abriu o Mês pelo menu, no começo da página', MES in f.titulo() and f.rolagem() == 0, (f.titulo(), f.rolagem()))
     dica = f.pg.locator('.toast', has_text='arraste da borda')
     f.espera(900)
     check('na primeira vez, uma dica conta do gesto', dica.count() == 1)
@@ -60,20 +63,20 @@ with sync_playwright() as p:
 
     f.menu('Extrato do mês')
     f.arrastar(4, 420, 80, 424, ms=500, parar=240)
-    check('soltar no começo, parado, desiste', 'Dezembro' in f.titulo() and f.ev("getComputedStyle(document.querySelector('.main > .content')).transform") == 'none', f.titulo())
+    check('soltar no começo, parado, desiste', MES in f.titulo() and f.ev("getComputedStyle(document.querySelector('.main > .content')).transform") == 'none', f.titulo())
     f.arrastar(4, 420, 110, 424, ms=30, passos=3)
     check('um movimento curto e rápido volta', f.titulo().startswith('Olá'), f.titulo())
     f.menu('Extrato do mês')
     f.arrastar(140, 420, 380, 430)
-    check('arrastar pelo meio da tela não volta', 'Dezembro' in f.titulo())
+    check('arrastar pelo meio da tela não volta', MES in f.titulo())
     f.arrastar(6, 640, 20, 240, espera=900)
-    check('rolar para cima perto da borda rola a página, não volta', f.rolagem() > 150 and 'Dezembro' in f.titulo(), f.rolagem())
+    check('rolar para cima perto da borda rola a página, não volta', f.rolagem() > 150 and MES in f.titulo(), f.rolagem())
     f.ev('window.scrollTo(0, 0)'); f.espera(150)
     # segundo dedo no meio do gesto: desiste
     f._toque('touchStart', [(4, 420)])
     for x in (30, 80, 140, 180): f._toque('touchMove', [(x, 421)]); f.espera(16)
     f._toque('touchStart', [(180, 421), (300, 500)]); f.espera(60); f._toque('touchEnd', []); f.espera(500)
-    check('um segundo dedo cancela o gesto', 'Dezembro' in f.titulo() and not f.ev("document.querySelector('.volta-sob')"))
+    check('um segundo dedo cancela o gesto', MES in f.titulo() and not f.ev("document.querySelector('.volta-sob')"))
     # botão ‹
     f.tocar_em('.topbar-volta', espera=700)
     check('o botão ‹ volta do mesmo jeito', f.titulo().startswith('Olá'))
@@ -98,9 +101,9 @@ with sync_playwright() as p:
     f.voltar()
     check('voltar vai para a lista de Configurações', f.titulo() == 'Configurações' and f.pg.locator('.cfg-item').count() == 7, f.titulo())
     f.voltar()
-    check('e de novo, para a tela de antes', 'Dezembro' in f.titulo() or 'Janeiro' in f.titulo(), f.titulo())
+    check('e de novo, para a tela de antes', MES in f.titulo() or SEGUINTE in f.titulo(), f.titulo())
     f.menu('Memórias'); f.tocar_em('.ano-card .btn.primary', espera=900)
-    check('abre o relatório do ano', f.titulo() == 'Relatório de 2026', f.titulo())
+    check('abre o relatório do ano', f.titulo() == f'Relatório de {date.today().year}', f.titulo())
     f.ev('window.scrollTo(0, 900)'); f.espera(150); f.voltar()
     check('voltar do relatório vai para Memórias', f.titulo() == 'Memórias')
 
@@ -192,8 +195,9 @@ with sync_playwright() as p:
 
     # ---------- avisos ----------
     TOTAIS = "[__tena.store.value('SELECT count(*) FROM lancamentos'), __tena.store.value(\"SELECT count(*) FROM lancamentos WHERE status = 'pago'\")]"
-    f.espera(6200)  # o aviso do toque anterior já saiu
     CIRCULO = '.mes-grade tbody tr:nth-child(3) .paybox'
+    if 'on' not in f.pg.locator(CIRCULO).first.get_attribute('class').split(): f.tocar_em(CIRCULO, espera=400)  # começa pago, seja qual for o dia do teste
+    f.espera(6200)  # o aviso do toque anterior já saiu
     f.tocar_em(CIRCULO, espera=400)  # desmarca (sem aviso)
     n0, p0 = f.ev(TOTAIS); f.tocar_em(CIRCULO, espera=500)  # marca como pago: aviso com "Desfazer"
     tinha = f.pg.locator('.toast button:has-text("Desfazer")').count()
@@ -212,7 +216,7 @@ with sync_playwright() as p:
     m = f.ev("(() => [document.querySelector('.ia-entrada'), document.querySelector('.main > .content')].map((e) => new DOMMatrix(getComputedStyle(e).transform).m41))()")
     check('na conversa, a caixa de texto anda junto com a tela', m[0] == m[1] and 170 < m[0] < 200, m)
     f.soltar()
-    check('e o gesto volta para o Mês', 'Dezembro' in f.titulo() and f.pg.locator('.ia-entrada').count() == 0, f.titulo())
+    check('e o gesto volta para o Mês', MES in f.titulo() and f.pg.locator('.ia-entrada').count() == 0, f.titulo())
 
     # ---------- um toque é um toque ----------
     # O dedo sempre escorrega um pouco. No iPhone, segurar o "touchmove" cancela o clique: até 7 px, nada pode ser segurado.
@@ -249,7 +253,7 @@ with sync_playwright() as p:
     # ---------- PDF ----------
     f.tocar_em('.doca-menu'); f.tocar_em('.painel-acoes button:has-text("Extrato em PDF")', espera=900)
     arq = f.ev("async () => { const a = window.__compartilhados.pop(); return a && [a.name, a.type, a.size, new TextDecoder().decode((await a.arrayBuffer()).slice(0, 5))]; }")
-    check('o extrato em PDF vai pelo menu de compartilhar', bool(arq) and arq[0] == 'Extrato dezembro 2026.pdf' and arq[1] == 'application/pdf' and arq[3] == '%PDF-', arq)
+    check('o extrato em PDF vai pelo menu de compartilhar', bool(arq) and arq[0] == f'Extrato {MES.lower()} {date.today().year}.pdf' and arq[1] == 'application/pdf' and arq[3] == '%PDF-', arq)
 
     # ---------- bordas limpas ----------
     f.ev('window.scrollTo(0, 700)'); f.espera(500)

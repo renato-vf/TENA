@@ -7,6 +7,7 @@ import { store, useStore } from '../db/store';
 import { aplicarOpcao, executar, interpretar, responder, type Falta, type Feito, type Intencao, type Opcao } from '../db/assistente';
 import { cartoes } from '../db/cartoes';
 import { useCelular } from '../ui/celular';
+import { comValores } from '../ui/privado';
 import { LancamentoDialog } from './LancamentoDialog';
 import { CompraDialog } from './Cartoes';
 
@@ -98,7 +99,7 @@ function atender(i: Intencao) {
 }
 
 /** Uma mensagem da pessoa (escrita ou tocada num botão). */
-export function enviarAoTena(texto: string, opcao?: Opcao) {
+function enviarAoTena(texto: string, opcao?: Opcao) {
   conferirSessao();
   const limpo = texto.trim();
   if (!limpo) return;
@@ -241,13 +242,13 @@ export function AssistenteScreen() {
           {lista.map((m) => (
             <li key={m.id} className={`ia-msg ${m.de} ${m.erro ? 'erro' : ''} ${m.feito?.desfeito ? 'desfeito' : ''}`}>
               {m.de === 'tena' && <span className="sr-only">Tena: </span>}
-              <p>{m.texto}</p>
+              <p>{comValores(m.texto)}</p>
               {m.linhas && m.linhas.length > 0 && (
                 <dl className="ia-linhas">
                   {m.linhas.map((l, i) => (
                     <div key={i}>
-                      <dt>{l.rotulo}{l.detalhe && <span className="ia-detalhe"> · {l.detalhe}</span>}</dt>
-                      <dd>{l.valor}</dd>
+                      <dt>{comValores(l.rotulo)}{l.detalhe && <span className="ia-detalhe"> · {l.detalhe}</span>}</dt>
+                      <dd>{comValores(l.valor)}</dd>
                     </div>
                   ))}
                 </dl>
@@ -255,7 +256,7 @@ export function AssistenteScreen() {
               {m.opcoes && m.opcoes.length > 0 && (
                 <div className="ia-opcoes">
                   {m.opcoes.map((o) => (
-                    <button key={o.rotulo} className="chip-btn" onClick={() => enviar(o.rotulo, o)}>{o.rotulo}</button>
+                    <button key={o.rotulo} className="chip-btn" onClick={() => enviar(o.rotulo, o)}>{comValores(o.rotulo)}</button>
                   ))}
                 </div>
               )}

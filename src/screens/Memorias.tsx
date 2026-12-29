@@ -15,6 +15,7 @@ import { Info } from '../ui/pop';
 import { enviarPdf, montaPdf } from '../ui/pdf';
 import { pdfRelatorio } from '../pdf/documentos';
 import { antesDeEntrar, esquecerDaTela, useDaTela, useVoltar } from '../ui/voltar';
+import { comValores, usePrivado, Vlr } from '../ui/privado';
 
 // ---------- fechamento do ano ----------
 
@@ -59,9 +60,9 @@ export function FechamentoDialog(props: { ano: number; onClose: (fechou: boolean
           <div className="col" style={{ gap: '0.5rem' }}>
             <b>Ficaram {pend.length} {pend.length === 1 ? 'item' : 'itens'} em aberto em {ano}</b>
             <span className="small muted">
-              {saidas.length > 0 && <>{plural(saidas.length, 'conta', 'contas')} a pagar ({fmtBRL(saidas.reduce((s, l) => s + l.valor_previsto, 0))})</>}
+              {saidas.length > 0 && <>{plural(saidas.length, 'conta', 'contas')} a pagar (<Vlr v={saidas.reduce((s, l) => s + l.valor_previsto, 0)} />)</>}
               {saidas.length > 0 && entradas.length > 0 && ' e '}
-              {entradas.length > 0 && <>{plural(entradas.length, 'entrada', 'entradas')} a receber ({fmtBRL(entradas.reduce((s, l) => s + l.valor_previsto, 0))})</>}.
+              {entradas.length > 0 && <>{plural(entradas.length, 'entrada', 'entradas')} a receber (<Vlr v={entradas.reduce((s, l) => s + l.valor_previsto, 0)} />)</>}.
               {' '}Exemplos: {pend.slice(0, 4).map((l) => `${l.descricao} (${fmtDayMonth(l.vencimento)})`).join(', ')}{pend.length > 4 ? '…' : ''}
             </span>
             <div className="col" style={{ gap: '0.375rem' }}>
@@ -167,10 +168,10 @@ function RelatorioView({ r, comExtrato, soExtrato }: { r: Relatorio; comExtrato:
           <Kpi rotulo="Sobrou" v={t.resultado} cls={t.resultado < 0 ? 'neg' : 'pos'} dica={t.taxaPoupanca !== null && t.entradas > t.gastos ? `${Math.round(((t.entradas - t.gastos) / Math.max(1, t.entradas)) * 100)}% da renda não foi gasta` : undefined} />
         </div>
         <p className="rel-frase">
-          Você começou o período com <b>{fmtBRL(t.saldoInicio)}</b> e {r.parcial ? 'deve terminar' : 'terminou'} com <b>{fmtBRL(t.saldoFim)}</b> nas contas
-          ({t.saldoFim - t.saldoInicio >= 0 ? '+' : ''}{fmtBRL(t.saldoFim - t.saldoInicio)}).
-          {r.destaques.melhorMes && <> O melhor mês foi <b>{monthName(r.destaques.melhorMes.ym).toLowerCase()}</b> ({fmtBRL(r.destaques.melhorMes.resultado)}).</>}
-          {r.destaques.piorMes && r.destaques.piorMes.resultado < 0 && <> O mais apertado foi <b>{monthName(r.destaques.piorMes.ym).toLowerCase()}</b> ({fmtBRL(r.destaques.piorMes.resultado)}).</>}
+          Você começou o período com <b><Vlr v={t.saldoInicio} /></b> e {r.parcial ? 'deve terminar' : 'terminou'} com <b><Vlr v={t.saldoFim} /></b> nas contas
+          ({t.saldoFim - t.saldoInicio >= 0 ? '+' : ''}<Vlr v={t.saldoFim - t.saldoInicio} />).
+          {r.destaques.melhorMes && <> O melhor mês foi <b>{monthName(r.destaques.melhorMes.ym).toLowerCase()}</b> (<Vlr v={r.destaques.melhorMes.resultado} />).</>}
+          {r.destaques.piorMes && r.destaques.piorMes.resultado < 0 && <> O mais apertado foi <b>{monthName(r.destaques.piorMes.ym).toLowerCase()}</b> (<Vlr v={r.destaques.piorMes.resultado} />).</>}
         </p>
         <div className="rel-graficos">
           <div><h3>Entradas e saídas</h3><GraficoEntradasSaidas itens={r.porMes.map((m) => ({ ym: m.ym, entradas: m.entradas, saidas: m.gastos + m.guardado }))} /></div>
@@ -198,8 +199,8 @@ function RelatorioView({ r, comExtrato, soExtrato }: { r: Relatorio; comExtrato:
         <Barras itens={r.fontes} />
         {r.maiores.length > 0 && <>
           <h3>Os maiores gastos</h3>
-          <table className="rel-tabela">
-            <tbody>{r.maiores.map((m, i) => <tr key={i}><td className="num">{fmtDate(m.data)}</td><td>{m.descricao}</td><td className="muted">{m.categoria}</td><td className="right num">{fmtBRL(m.valor)}</td></tr>)}</tbody>
+          <table className="rel-tabela rel-maiores">
+            <tbody>{r.maiores.map((m, i) => <tr key={i}><td className="num dia">{fmtDate(m.data)}</td><td>{m.descricao}</td><td className="muted">{m.categoria}</td><td className="right num">{fmtBRL(m.valor)}</td></tr>)}</tbody>
           </table>
         </>}
         {r.variacoes.length > 0 && <>
@@ -219,14 +220,14 @@ function RelatorioView({ r, comExtrato, soExtrato }: { r: Relatorio; comExtrato:
               <div key={c.nome} className="rel-linha">
                 <span><span className="bolinha-inline" style={{ background: c.cor }} />{c.nome}</span>
                 <span className="num">{fmtBRL(c.total)}</span>
-                <span className="small muted">{c.maior ? `maior fatura: ${monthShort(c.maior.ym)} (${fmtBRL(c.maior.valor)})` : ''}{c.assinaturasAno ? ` · assinaturas: ${fmtBRL(c.assinaturasAno)}` : ''}</span>
+                <span className="small muted">{comValores(`${c.maior ? `maior fatura: ${monthShort(c.maior.ym)} (${fmtBRL(c.maior.valor)})` : ''}${c.assinaturasAno ? ` · assinaturas: ${fmtBRL(c.assinaturasAno)}` : ''}`)}</span>
               </div>
             )) : <p className="small muted">Nenhum cartão com faturas no período.</p>}
             <h3>Financiamentos</h3>
             {r.financiamentos.length ? r.financiamentos.map((f) => (
               <div key={f.nome} className="rel-linha">
                 <span>{f.nome}</span><span className="num">{fmtBRL(f.pago)} pagos</span>
-                <span className="small muted">{f.quitado ? 'quitado' : `faltam ${fmtBRL(f.restante)}${f.termina ? ` · termina em ${monthShort(f.termina)}` : ''}`}</span>
+                <span className="small muted">{f.quitado ? 'quitado' : comValores(`faltam ${fmtBRL(f.restante)}${f.termina ? ` · termina em ${monthShort(f.termina)}` : ''}`)}</span>
               </div>
             )) : <p className="small muted">Nenhum financiamento no período.</p>}
           </div>
@@ -236,15 +237,15 @@ function RelatorioView({ r, comExtrato, soExtrato }: { r: Relatorio; comExtrato:
               <div key={m.nome} className="rel-linha col" style={{ alignItems: 'stretch' }}>
                 <div className="row"><span className="grow">{m.icone} {m.nome}</span><span className="num small">{Math.round(m.pct * 100)}%</span></div>
                 <Progress valor={m.total} total={m.alvo} />
-                <span className="small muted">{fmtBRL(m.guardadoPeriodo)} guardados no período · {fmtBRL(m.total)} de {fmtBRL(m.alvo)}</span>
+                <span className="small muted"><Vlr v={m.guardadoPeriodo} /> guardados no período · <Vlr v={m.total} /> de <Vlr v={m.alvo} /></span>
               </div>
             )) : <p className="small muted">Nenhuma meta criada.</p>}
             <h3>Destaques</h3>
             <ul className="rel-lista">
               <li>Dias com a conta no vermelho: <b>{r.destaques.diasNoVermelho}</b></li>
-              <li>Contas pagas com atraso: <b>{r.destaques.pagosComAtraso}</b>{r.destaques.jurosEMultas > 0 && <> ({fmtBRL(r.destaques.jurosEMultas)} em juros e multas)</>}</li>
+              <li>Contas pagas com atraso: <b>{r.destaques.pagosComAtraso}</b>{r.destaques.jurosEMultas > 0 && <> (<Vlr v={r.destaques.jurosEMultas} /> em juros e multas)</>}</li>
               {r.destaques.emAberto > 0 && <li>Contas vencidas ainda em aberto: <b>{r.destaques.emAberto}</b></li>}
-              {r.destaques.assinaturasAno > 0 && <li>Assinaturas no cartão: <b>{fmtBRL(r.destaques.assinaturasAno)}</b></li>}
+              {r.destaques.assinaturasAno > 0 && <li>Assinaturas no cartão: <b><Vlr v={r.destaques.assinaturasAno} /></b></li>}
             </ul>
           </div>
         </div>
@@ -255,13 +256,13 @@ function RelatorioView({ r, comExtrato, soExtrato }: { r: Relatorio; comExtrato:
           {r.recomendacoes.map((x) => (
             <div key={x.titulo} className="rel-rec">
               <b>{x.titulo}</b>
-              <span>{x.texto}</span>
-              {x.meta && <span className="rel-meta"><TrendingUp size={13} /> {x.meta}</span>}
+              <span>{comValores(x.texto)}</span>
+              {x.meta && <span className="rel-meta"><TrendingUp size={13} /> {comValores(x.meta)}</span>}
             </div>
           ))}
         </div>
         <h3>Plano para {r.proximoRotulo}</h3>
-        <ol className="rel-plano">{r.plano.map((p) => <li key={p}><span className="rel-caixa" />{p}</li>)}</ol>
+        <ol className="rel-plano">{r.plano.map((p) => <li key={p}><span className="rel-caixa" />{comValores(p)}</li>)}</ol>
         {r.notas.length > 0 && <>
           <h3>Suas anotações</h3>
           <div className="rel-notas">{r.notas.map((n) => <div key={n.ym}><b>{monthName(n.ym)}</b><span>{n.texto}</span></div>)}</div>
@@ -282,13 +283,13 @@ function ExtratoTabela({ extrato }: { extrato: ReturnType<typeof extratoDoPeriod
         const sai = m.itens.filter((l) => l.tipo === 'saida').reduce((s, l) => s + (l.status === 'pago' ? l.valor_pago ?? 0 : l.valor_previsto), 0);
         return (
           <div key={m.ym} className="rel-extrato-mes">
-            <h3>{monthName(m.ym)} <span className="small muted">entrou {fmtBRL(ent)} · saiu {fmtBRL(sai)}</span></h3>
+            <h3>{monthName(m.ym)} <span className="small muted">entrou <Vlr v={ent} /> · saiu <Vlr v={sai} /></span></h3>
             <table className="rel-tabela compacta">
               <thead><tr><th>Venc.</th><th>Descrição</th><th>Seção</th><th className="right">Valor</th><th>Situação</th></tr></thead>
               <tbody>
                 {m.itens.map((l) => (
                   <tr key={l.id}>
-                    <td className="num">{fmtDayMonth(l.vencimento)}</td>
+                    <td className="num dia">{fmtDayMonth(l.vencimento)}</td>
                     <td>{l.descricao}{l.parcelas ? ` (${l.parcela}/${l.parcelas})` : ''}</td>
                     <td className="muted">{l.secao_nome}</td>
                     <td className={`right num ${l.tipo === 'entrada' ? 'pos' : ''}`}>{l.tipo === 'entrada' ? '' : '−'}{fmtBRL(l.status === 'pago' ? l.valor_pago : l.valor_previsto)}</td>
@@ -342,6 +343,8 @@ function CartaoAno({ ano, abrir, encerrar }: { ano: number; abrir: (soExtrato: b
   const entrou = validas.reduce((s, l) => s + l.resumo.entrou + l.resumo.vaiEntrar, 0);
   const saiu = validas.reduce((s, l) => s + l.resumo.saiu + l.resumo.vaiSair, 0);
   const fim = validas.length ? validas[validas.length - 1].resumo.fim : 0;
+  const maior = Math.max(1, ...validas.map((l) => Math.abs(l.resumo.fim)));
+  const privado = usePrivado();
   const ultimoFechado = estado === 'encerrado' && Number(store.value("SELECT valor FROM meta WHERE chave = 'ano_fechado'")) === ano;
   return (
     <section className={`card ano-card ${estado}`}>
@@ -358,10 +361,9 @@ function CartaoAno({ ano, abrir, encerrar }: { ano: number; abrir: (soExtrato: b
         <div><span className="label">{estado === 'em-andamento' ? 'Previsto no fim do ano' : 'Saldo no fim do ano'}</span><Money v={fim} className="bold" /></div>
       </div>
       <div className="ano-mini">
-        {validas.map((l) => {
-          const max = Math.max(1, ...validas.map((x) => Math.abs(x.resumo.fim)));
-          return <span key={l.ym} title={`${monthName(l.ym)}: ${fmtBRL(l.resumo.fim)}`} className={l.resumo.fim < 0 ? 'neg' : ''} style={{ height: `${Math.max(6, (Math.abs(l.resumo.fim) / max) * 100)}%` }} />;
-        })}
+        {validas.map((l) => (
+          <span key={l.ym} title={privado ? monthName(l.ym) : `${monthName(l.ym)}: ${fmtBRL(l.resumo.fim)}`} className={l.resumo.fim < 0 ? 'neg' : ''} style={{ height: `${Math.max(6, (Math.abs(l.resumo.fim) / maior) * 100)}%` }} />
+        ))}
       </div>
       <div className="row wrap" style={{ gap: '0.5rem' }}>
         <button className="btn primary sm" onClick={() => abrir(false)}><Sparkles size={15} />{estado === 'em-andamento' ? 'Relatório até agora' : 'Relatório do ano'}</button>

@@ -11,6 +11,7 @@ import { confirmar, toast } from '../ui/servicos';
 import { addMonths, currentYm, fmtBRL, monthShort, todayISO } from '../lib/format';
 import { Info, PopLinhas } from '../ui/pop';
 import { toastDesfazer } from '../ui/desfazer';
+import { comValores, Vlr } from '../ui/privado';
 
 const ICONES = ['🛟', '✈️', '🏠', '🚗', '🎓', '🎻', '💍', '👶', '🏖️', '💻', '🩺', '🎯'];
 
@@ -72,7 +73,7 @@ function MetaDialog(props: { meta?: Meta; reserva?: boolean; onClose: () => void
           <LifeBuoy size={16} />
           <span>
             A reserva de emergência paga as contas se a renda parar ou vier um imprevisto. O recomendado é guardar de <b>6 a 12 meses</b> do custo de vida
-            (12 para quem tem renda que varia). Pelos seus lançamentos, um mês custa cerca de <b>{fmtBRL(custo)}</b>.
+            (12 para quem tem renda que varia). Pelos seus lançamentos, um mês custa cerca de <b><Vlr v={custo} /></b>.
           </span>
         </div>
       )}
@@ -90,9 +91,9 @@ function MetaDialog(props: { meta?: Meta; reserva?: boolean; onClose: () => void
           <div className="full col">
             <span className="field-label">Quantos meses de custo guardar</span>
             <Seg<'3' | '6' | '12'> value={mesesReserva} onChange={(v) => { setMesesReserva(v); setAlvo(custo * Number(v)); }} options={[
-              { value: '3', label: `3 meses (${fmtBRL(custo * 3)})` },
-              { value: '6', label: `6 meses (${fmtBRL(custo * 6)})` },
-              { value: '12', label: `12 meses (${fmtBRL(custo * 12)})` },
+              { value: '3', label: comValores(`3 meses (${fmtBRL(custo * 3)})`) },
+              { value: '6', label: comValores(`6 meses (${fmtBRL(custo * 6)})`) },
+              { value: '12', label: comValores(`12 meses (${fmtBRL(custo * 12)})`) },
             ]} />
           </div>
         )}
@@ -140,7 +141,7 @@ function MovimentarDialog(props: { p: ProgressoMeta; tipo: 'guardar' | 'resgatar
       }}>{guardar ? 'Guardar' : 'Usar'}</button>
     </>}>
       <p className="small muted" style={{ marginTop: 0 }}>
-        {guardar ? 'Entra no mês como saída da conta do dia a dia ("Guardar dinheiro").' : `Volta para a conta como entrada. Disponível na meta: ${fmtBRL(props.p.guardado)}.`}
+        {guardar ? 'Entra no mês como saída da conta do dia a dia ("Guardar dinheiro").' : <>Volta para a conta como entrada. Disponível na meta: <Vlr v={props.p.guardado} />.</>}
       </p>
       <div className="form-grid">
         <Field label="Valor" htmlFor="mv-valor"><MoneyInput id="mv-valor" value={valor} onChange={setValor} autoFocus /></Field>
@@ -209,7 +210,7 @@ export function MetasScreen() {
                       {p.falta <= 0
                         ? 'Meta alcançada!'
                         : p.noPrazo === false
-                          ? `Para chegar em ${monthShort(p.m.data_alvo!)}: ${fmtBRL(p.sugestaoMensal ?? 0)} por mês`
+                          ? <>Para chegar em {monthShort(p.m.data_alvo!)}: <Vlr v={p.sugestaoMensal ?? 0} /> por mês</>
                           : p.mensal
                             ? `Chega lá em ${p.previsaoConclusao ? monthShort(p.previsaoConclusao) : '—'}`
                             : 'Sem valor mensal definido'}

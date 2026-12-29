@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { store, useStore } from './db/store';
 import { abrirArquivo, fechar, guardarNoAparelho, salvar, salvarComo, salvarExportacao } from './db/file';
-import { APARELHO, MODO_APARELHO, NESTE } from './db/aparelho';
+import { abertura, APARELHO, MODO_APARELHO, NESTE } from './db/aparelho';
 import { EnvioHost } from './ui/envio';
 import { montarCsv, montarExcel } from './xlsx/exportar';
 import { DialogHost, Toasts } from './ui/host';
@@ -16,6 +16,7 @@ import { ehCelular, ondeArquivo, useCelular } from './ui/celular';
 import { entrarDeslizando, voltarAgora } from './ui/gestos';
 import { ehToque } from './ui/teclado';
 import { Doca, Painel } from './ui/painel';
+import { alternarPrivado, BorraoDosGraficos, usePrivado } from './ui/privado';
 import { enviarPdf, montaPdf } from './ui/pdf';
 import { pdfExtrato } from './pdf/documentos';
 import { esquecerDaTela, esquecerVisitas, sairDaTela, useTemVolta } from './ui/voltar';
@@ -43,14 +44,6 @@ import { LancamentoDialog } from './screens/LancamentoDialog';
 import { mesFechado } from './db/ops';
 import { addMonths, currentYm, fmtTime, safeFileName } from './lib/format';
 import { VERSAO } from './lib/versao';
-
-function lerPrivado(): boolean {
-  try {
-    return localStorage.getItem('tena:privado') === '1';
-  } catch {
-    return false;
-  }
-}
 
 /** Diz "sim" só na primeira vez (guardado no aparelho); sem onde guardar, nunca. */
 function lembrarUmaVez(chave: string): boolean {
@@ -129,15 +122,15 @@ function Ajuda({ onClose }: { onClose: () => void }) {
         <p><b>2. Cartões.</b> Cadastre o cartão com o dia do fechamento e do vencimento e lance cada compra uma vez (à vista, parcelada ou todo mês). As parcelas vão para as faturas certas e cada fatura entra sozinha no mês, no extrato e no ano.</p>
         <p><b>3. Financiamentos.</b> Informe a parcela, o total de parcelas, quantas já pagou e quanto falta pagar hoje (o valor de quitação que o banco mostra). As parcelas entram sozinhas nos meses e o Trifena simula quanto você economiza adiantando.</p>
         <p><b>4. Metas.</b> Crie a reserva de emergência e outros objetivos. O valor mensal entra como "Guardar dinheiro" e já sai do quanto você pode gastar.</p>
-        <p><b>5. Veja quanto pode gastar.</b> O <b>Início</b> mostra o livre para gastar e o Horizonte ({celular ? 'passe o dedo' : 'passe o mouse ou o dedo'} para ver o saldo de cada dia), a saúde financeira e o botão <b>Posso comprar?</b>, que testa uma compra sem gravar nada. Os números com uma setinha mostram os detalhes ao {celular ? '' : 'passar o mouse ou '}tocar, e o <b>ⓘ</b> explica cada coisa. Logo abaixo do número grande fica o <b>Em conta hoje</b>, que muda quando você dá baixa numa conta. O livre para gastar muitas vezes não muda: ele já contava com as contas do mês. Em <b>Saldo hoje</b>, o botão <b>Conferir</b> iguala o saldo ao do banco.</p>
+        <p><b>5. Veja quanto tem e quanto pode gastar.</b> O <b>Início</b> começa pelo <b>saldo atual</b>, que muda na hora em que você dá baixa numa conta. Logo abaixo vem o <b>livre para gastar</b>, que muitas vezes não muda junto: ele já contava com as contas do mês. {celular ? <>Em <b>Próximos 30 dias</b> fica o gráfico do saldo: toque nele, ou deslize o dedo para os lados, para ver cada dia.</> : <>O gráfico mostra o saldo dos próximos 30 dias: passe o mouse para ver cada um.</>} O botão <b>Posso comprar?</b> testa uma compra sem gravar nada. Os números com uma setinha mostram os detalhes ao {celular ? '' : 'passar o mouse ou '}tocar, e o <b>ⓘ</b> explica cada coisa. O saldo do banco está diferente? Toque na soma das contas, embaixo do painel, e use <b>Conferir</b>.</p>
         <p><b>6. Memórias.</b> Cada ano fica guardado {celular ? 'em' : 'na aba'} <b>Memórias</b>. Em janeiro, o Trifena avisa para encerrar o ano anterior (se você não fizer, ele encerra sozinho depois de 31 de janeiro). Ano encerrado não muda mais, mas dá para rever tudo, tirar o extrato e gerar o relatório do ano ou de um semestre em PDF, com um plano para o próximo período.</p>
         {MODO_APARELHO && (
-          <p><b>7. No {APARELHO}.</b> A planilha fica guardada dentro do app, {NESTE}, e é salva sozinha a cada mudança. Para levar ao computador ou ter uma cópia guardada, use <b>{ondeArquivo()} › Enviar cópia</b>: ela vai pelo menu de compartilhar (Google Drive, WhatsApp, Arquivos). Para trazer uma planilha do computador, use <b>{ondeArquivo()} › Importar{celular ? '' : ' planilha'}</b>. Apagar o ícone do Trifena apaga os dados junto, então envie uma cópia de vez em quando.</p>
+          <p><b>7. No {APARELHO}.</b> A planilha fica guardada dentro do app, {NESTE}, e é salva sozinha a cada mudança. O Trifena abre pela tela inicial; para entrar direto na última planilha, mude em <b>Configurações › Geral</b>. Para levar ao computador ou ter uma cópia guardada, use <b>{ondeArquivo()} › Enviar cópia</b>: ela vai pelo menu de compartilhar (Google Drive, WhatsApp, Arquivos). Para trazer uma planilha do computador, use <b>{ondeArquivo()} › Importar{celular ? '' : ' planilha'}</b>. Apagar o ícone do Trifena apaga os dados junto, então envie uma cópia de vez em quando.</p>
         )}
         <p><b>{MODO_APARELHO ? '8. No computador.' : '7. Salve o arquivo.'}</b> Tudo fica num arquivo <b>.tena</b>. No Chrome e no Edge, ele é salvo sozinho no mesmo arquivo. Para usar em outro computador, leve no pendrive ou guarde numa pasta do <b>Google Drive</b>: abra o <b>Trifena.html</b> e depois o arquivo. Se a planilha mudar no outro computador enquanto está aberta aqui, o Trifena avisa. Arquivos antigos (.compasso) também abrem.</p>
         <p><b>Busca rápida.</b> {celular ? 'A lupa, no alto,' : 'Ctrl+K (ou a lupa no topo)'} acha qualquer conta ou compra pelo nome, leva a qualquer tela e faz as ações mais usadas.</p>
         {!MODO_APARELHO && !celular && <p><b>Atalhos:</b> N novo lançamento · Ctrl+K buscar · Ctrl+S salvar · Ctrl+Shift+S salvar como · Ctrl+O abrir · Ctrl+Z desfazer · Ctrl+Y refazer · Alt+← / Alt+→ mês anterior / próximo.</p>}
-        <p className="muted">Seus dados não saem do seu {MODO_APARELHO ? 'aparelho' : 'computador'}: o Trifena não usa internet. Para proteger o arquivo, defina uma senha em Configurações › Senha e arquivo. O olho na barra de cima esconde os valores quando alguém está olhando.</p>
+        <p className="muted">Seus dados não saem do seu {MODO_APARELHO ? 'aparelho' : 'computador'}: o Trifena não usa internet. Para proteger o arquivo, defina uma senha em Configurações › Senha e arquivo. O olho na barra de cima esconde todos os valores quando alguém está olhando.</p>
         <p className="muted" style={{ textAlign: 'center' }}>Trifena, versão {VERSAO} · O nome é uma homenagem à Trifena, a Tena.</p>
       </div>
     </Modal>
@@ -214,7 +207,7 @@ function Shell() {
   // Conta as vezes em que se pediu a tela onde já se está (ex.: "Ver cartão" dentro de Cartões): ela abre de novo.
   const [vez, setVez] = useState(0);
   const [ajuda, setAjuda] = useState(false);
-  const [privado, setPrivado] = useState(lerPrivado);
+  const privado = usePrivado();
   const [tutorial, setTutorial] = useState<PassoId | null>(() => (store.meta('tutorial', '') === 'pendente' && !store.file.isExample ? 'inicio' : null));
 
   useEffect(() => {
@@ -228,12 +221,9 @@ function Shell() {
       setAjuda(false);
       setTutorial(((e as CustomEvent<string>).detail as PassoId) || 'inicio');
     };
-    const abrirBusca = () => setBusca(true);
     window.addEventListener('tena:tutorial', abrir);
-    window.addEventListener('tena:busca', abrirBusca);
     return () => {
       window.removeEventListener('tena:tutorial', abrir);
-      window.removeEventListener('tena:busca', abrirBusca);
     };
   }, []);
   const simples = store.meta('modo') === 'simples';
@@ -247,15 +237,6 @@ function Shell() {
     }, 900);
     return () => window.clearTimeout(timer);
   }, [celular, temVolta]);
-
-  useEffect(() => {
-    document.documentElement.dataset.privado = privado ? '1' : '';
-    try {
-      localStorage.setItem('tena:privado', privado ? '1' : '0');
-    } catch {
-      /* preferência só desta sessão */
-    }
-  }, [privado]);
 
   useEffect(() => {
     const ir = (e: Event) => {
@@ -536,7 +517,7 @@ function Shell() {
           <button className="busca-botao" onClick={() => setBusca(true)} title="Busca rápida (Ctrl+K)" aria-label="Busca rápida">
             <Search size={16} /><span className="busca-botao-txt">Buscar</span><kbd>Ctrl K</kbd>
           </button>
-          <button className="icon-btn" onClick={() => setPrivado((v) => !v)} title={privado ? 'Mostrar os valores' : 'Esconder os valores (para quando alguém estiver olhando)'} aria-label={privado ? 'Mostrar valores' : 'Esconder valores'} aria-pressed={privado}>
+          <button className="icon-btn" onClick={alternarPrivado} title={privado ? 'Mostrar os valores' : 'Esconder os valores (para quando alguém estiver olhando)'} aria-label={privado ? 'Mostrar valores' : 'Esconder valores'} aria-pressed={privado}>
             {privado ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
           {(!celular || store.canUndo) && (
@@ -632,11 +613,32 @@ function Shell() {
 store.avisarAnoFechado = () =>
   toast('Esse item é de um ano encerrado e não pode mais ser alterado. Dá para consultar tudo na aba Memórias.', 'erro');
 
+/** Depois deste tempo fora da tela, voltar ao app é como abrir de novo. */
+const TEMPO_FORA = 15 * 60_000;
+
+/** Guarda a planilha e volta para a tela inicial, se nada estiver sendo preenchido. */
+async function voltarParaATelaInicial() {
+  if (!store.isOpen || document.querySelector('.overlay') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '')) return;
+  if (await podeSair()) fechar();
+}
+
 export function App() {
   useStore();
   useEffect(() => {
     aplicarAparencia();
   });
+  // O iPhone às vezes mantém o app vivo por horas e às vezes recarrega: para quem escolheu começar pela
+  // tela inicial, os dois casos ficam iguais.
+  useEffect(() => {
+    if (!MODO_APARELHO) return;
+    let saiu = 0;
+    const mudou = () => {
+      if (document.visibilityState === 'hidden') saiu = Date.now();
+      else if (saiu && Date.now() - saiu > TEMPO_FORA && abertura() === 'inicial') void voltarParaATelaInicial();
+    };
+    document.addEventListener('visibilitychange', mudou);
+    return () => document.removeEventListener('visibilitychange', mudou);
+  }, []);
   useEffect(() => {
     const antes = (e: BeforeUnloadEvent) => {
       if (store.isOpen && store.dirty && !store.file.isExample) {
@@ -656,6 +658,7 @@ export function App() {
   return (
     <>
       {store.isOpen ? <Shell key={store.sessao} /> : <Boasvindas />}
+      <BorraoDosGraficos />
       {MODO_APARELHO && <EnvioHost />}
       <DialogHost />
       <Toasts />

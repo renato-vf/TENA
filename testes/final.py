@@ -45,7 +45,7 @@ with sync_playwright() as p:
     pg.evaluate("async () => { await window.__tena.file.abrirExemplo(); }"); pg.wait_for_timeout(1000)
     # balão: passar o mouse e Esc
     pg.locator('.faixa .kpi').first.hover(); pg.wait_for_timeout(450)
-    check('passar o mouse em "Saldo hoje" abre o balão das contas', pg.locator('.pop', has_text='Saldo por conta').count() == 1)
+    check('passar o mouse em "Todas as contas" abre o balão das contas', pg.locator('.pop', has_text='Saldo por conta').count() == 1)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     check('Esc fecha o balão', pg.locator('.pop').count() == 0)
     # conferir saldo pelo Início

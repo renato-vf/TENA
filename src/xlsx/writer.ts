@@ -114,7 +114,7 @@ export interface Aba {
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
 
-export function colLetra(i: number): string {
+function colLetra(i: number): string {
   let s = '';
   let n = i + 1;
   while (n > 0) {

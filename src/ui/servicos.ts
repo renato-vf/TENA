@@ -69,7 +69,7 @@ export function escolher<T>(o: { titulo: string; mensagem?: string; opcoes: Opca
 }
 
 // ---------- avisos rápidos ----------
-export interface Aviso {
+interface Aviso {
   id: number;
   texto: string;
   tipo: 'ok' | 'erro' | 'info';

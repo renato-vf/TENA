@@ -22,7 +22,7 @@ site do iPhone. "Tena AI" é o nome do assistente.
 | Arquivo | O que tem |
 | --- | --- |
 | `src/db/schema.ts` | Tabelas do SQLite, migrações (1 → 2 → 3), travas de ano encerrado e os modelos para criar uma planilha do zero |
-| `src/db/store.ts` | Banco aberto na memória, desfazer/refazer, aviso de mudanças para as telas |
+| `src/db/store.ts` | Banco aberto na memória, consultas guardadas até a próxima mudança, desfazer/refazer, aviso para as telas |
 | `src/db/ops.ts` | Lançamentos, contas fixas, parcelas, seções, categorias, contas |
 | `src/db/cartoes.ts` | Cartões, compras, itens de fatura e faturas automáticas |
 | `src/db/financiamentos.ts` | Financiamentos, taxa implícita, saldo devedor, antecipação |
@@ -34,13 +34,16 @@ site do iPhone. "Tena AI" é o nome do assistente.
 | `src/db/assistente.ts` | Tena AI: entende a frase, decide o que fazer, executa e desfaz |
 | `src/db/file.ts` | Novo, abrir, salvar, salvar como, salvamento automático, recentes, recuperação; no iPhone, guardar, importar e enviar |
 | `src/db/backup.ts` | Versões guardadas no navegador ou no app, cópias diárias numa pasta, restaurar |
-| `src/db/aparelho.ts` | iPhone: quando o modo "guardada no aparelho" liga, onde fica a planilha, nomes das cópias |
+| `src/db/aparelho.ts` | iPhone: quando o modo "guardada no aparelho" liga, onde fica a planilha, nomes das cópias, por onde o app abre |
 | `src/db/crypto.ts` | Senha: AES-GCM 256 com chave derivada por PBKDF2 (310 mil iterações) |
 | `src/db/exemplo.ts` | O exemplo com dados fictícios |
 | `src/lib/codigos.ts` | Leitura de boleto, conta de consumo e Pix copia e cola |
 | `src/lib/ics.ts` | Arquivo de agenda com os vencimentos |
 | `src/xlsx/` | Gerador de .xlsx (sem dependências) e a exportação formatada com fórmulas |
-| `src/ui/horizonte.tsx` | O painel do Início: valor grande e a paisagem do saldo dia a dia |
+| `src/ui/horizonte.tsx` | O painel do Início: valor grande, a paisagem do saldo dia a dia e a aba dela no celular |
+| `src/ui/charts.tsx` | Os outros gráficos, em SVG |
+| `src/ui/sonda.ts` | Ver um ponto do gráfico: mouse, toque ou dedo de lado, sem acender quando a página rola |
+| `src/ui/privado.tsx` | O olho: esconde os valores e marca cada um deles nas frases e nos gráficos |
 | `src/ui/cores.ts` | A cor de destaque vira uma paleta inteira, conferida por contraste nos dois temas |
 | `src/ui/pop.tsx` | Balões de detalhe e o ⓘ |
 | `src/ui/teclado.ts` | Telas de toque: teclado do celular, área visível, Enter leva ao próximo campo |
@@ -68,6 +71,11 @@ segurança, sem contar poupança e investimentos.
 As somas por dia saem de séries acumuladas, feitas uma vez a cada mudança nos dados e guardadas em memória
 até a próxima (`store.revisao` sobe a cada gravação, desfazer/refazer, erro no meio de uma alteração e
 planilha aberta). Com 6 mil lançamentos, Início, Mês e Extrato abrem em cerca de 0,1 s.
+
+O mesmo vale para toda consulta: `store.all` guarda o resultado por texto e parâmetros até `revisao` subir, porque
+uma tela repete muitas delas e se redesenha várias vezes sem nada ter mudado. Por isso os resultados são somente
+leitura (o tipo é `readonly`): quem precisar alterar, copia antes. Escrever no banco por fora de `store.run` exige subir
+`revisao` à mão, como fazem as rotinas que desfazem uma transação.
 
 ## Cartões
 
@@ -113,6 +121,9 @@ lembra (`useDaTela`: mês, filtro, busca, aba). Durante o gesto, a tela atual an
 soltar depois de um terço da largura, ou com um movimento rápido, a tela de verdade entra no lugar da foto no mesmo
 quadro. Uma janela com algo escrito volta para o lugar e pergunta antes de sair.
 
+**Gráficos.** Todos usam `touch-action: pan-y`: subir e descer é sempre da página. `sonda.ts` só acende um ponto com um
+toque curto ou com o dedo andando para os lados; se o navegador assumiu o dedo para rolar, nada acende.
+
 Nenhum movimento do dedo é segurado antes de 8 px: no iPhone, chamar `preventDefault` num `touchmove` cancela o
 clique, e o dedo sempre escorrega um pouco num toque comum.
 
@@ -125,6 +136,14 @@ arquivo: `escritor.ts` escreve o formato (texto com as fontes embutidas, caixas,
 páginas, tabelas, barras e gráficos, e `documentos.ts` tem o extrato e o relatório. O arquivo sai pelo menu de
 compartilhar. No computador, o PDF continua sendo o da impressão do navegador.
 
+## Esconder valores
+
+O olho põe `data-privado` na página, e o CSS borra tudo o que está marcado como valor: `.num`, `.vlr` (um valor dentro
+de uma frase: `<Vlr>` ou `comValores`) e `text.v` nos gráficos. O raio acompanha o tamanho da letra, porque um raio fixo
+deixa ler os números grandes. Nos gráficos, o borrão é um filtro do próprio SVG: o Safari ignora o `blur()` do CSS em
+textos dentro de um SVG. Datas e quantidades usam `.num.dia` e continuam legíveis. `testes/privado.py` percorre o app
+inteiro e falha se um valor novo aparecer sem marca.
+
 ## No iPhone
 
 O site em `docs/` é o mesmo `index.html` com o manifest, os ícones, o service worker e a marca
@@ -134,7 +153,10 @@ iPhone), liga o **modo aparelho** (`src/db/aparelho.ts`):
 - A planilha fica no IndexedDB do app, exatamente como iria para um `.tena` (criptografada, se houver senha).
 - Cada mudança é guardada 0,4 s depois, numa fila (uma gravação nunca passa por cima de outra), e de novo na
   hora em que o app sai da tela, porque o iOS pode fechá-lo a qualquer momento.
-- Ao abrir o app, a planilha guardada abre sozinha.
+- O app abre pela tela inicial, com a planilha guardada pronta para abrir. A escolha de entrar direto nela
+  (`tena:abertura`) fica no aparelho, e não na planilha, porque é lida antes de qualquer uma abrir. O iOS às vezes mantém
+  o app vivo por horas e às vezes o recarrega: depois de 15 minutos fora da tela, os dois casos dão na tela inicial, a
+  menos que haja uma janela aberta. Ao recarregar para trocar de versão, a planilha volta sozinha, na mesma tela.
 - **Enviar cópia** monta o arquivo assim que a janela abre, para o toque em Compartilhar chamar
   `navigator.share` na hora (o iOS só abre o menu logo depois de um toque). O nome leva a data.
 - **Importar** (e criar outra planilha) pergunta antes e guarda a planilha substituída como "anterior", que dá

@@ -163,8 +163,3 @@ export function safeFileName(name: string): string {
   return cleaned || 'Minhas finanças';
 }
 
-/** "a", "a e b", "a, b e c". */
-export function listaComE(itens: string[]): string {
-  if (itens.length <= 1) return itens[0] ?? '';
-  return `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;
-}

@@ -8,7 +8,7 @@ import { addMonths, dateInMonth, dayOf, daysInMonth, nowStamp, todayISO, ymOf } 
 
 export const MAX_PARCELAS_CARTAO = 48;
 
-export function cartoes(incluirInativos = false): Cartao[] {
+export function cartoes(incluirInativos = false): readonly Cartao[] {
   return store.all<Cartao>(`SELECT * FROM cartoes ${incluirInativos ? '' : 'WHERE ativa = 1'} ORDER BY ordem, id`);
 }
 
@@ -114,11 +114,8 @@ export function _sincronizarFaturas(cartaoId?: number, ateMinimo?: string) {
         if (venc < hoje) _marcarPago(id, true, total, venc);
         continue;
       }
-      if (l.status === 'cancelado') {
-        store.run("UPDATE lancamentos SET status = 'aberto', valor_pago = NULL, data_pagamento = NULL WHERE id = ?", [l.id]);
-        l.status = 'aberto';
-      }
-      if (l.status === 'aberto') {
+      if (l.status === 'cancelado') store.run("UPDATE lancamentos SET status = 'aberto', valor_pago = NULL, data_pagamento = NULL WHERE id = ?", [l.id]);
+      if (l.status !== 'pago') {
         store.run('UPDATE lancamentos SET descricao = ?, conta_id = ?, valor_previsto = ?, vencimento = ?, atualizado_em = ? WHERE id = ?', [
           descricao, conta, total, venc, agora, l.id,
         ]);
@@ -146,7 +143,7 @@ SELECT i.*, co.descricao AS descricao, co.data AS data, co.mensal AS mensal, co.
        ca.nome AS categoria_nome, ca.cor AS categoria_cor, ca.icone AS categoria_icone
 FROM itens_fatura i JOIN compras co ON co.id = i.compra_id LEFT JOIN categorias ca ON ca.id = co.categoria_id`;
 
-export function itensDaFatura(cartaoId: number, ym: string): ItemFatura[] {
+export function itensDaFatura(cartaoId: number, ym: string): readonly ItemFatura[] {
   return store.all<ItemFatura>(`${ITEM_SQL} WHERE i.cartao_id = ? AND i.competencia = ? ORDER BY co.data, co.id`, [cartaoId, ym]);
 }
 
@@ -156,7 +153,7 @@ export interface Fatura {
   cartao: Cartao;
   ym: string;
   total: number;
-  itens: ItemFatura[];
+  itens: readonly ItemFatura[];
   lanc: LancamentoView | undefined;
   status: StatusFatura;
   fechamento: string;
@@ -226,7 +223,7 @@ export function parcelamentosEmAndamento(cartaoId?: number): ParcelamentoAndamen
   return out;
 }
 
-export function assinaturas(cartaoId?: number): Compra[] {
+export function assinaturas(cartaoId?: number): readonly Compra[] {
   return store.all<Compra>(
     `SELECT * FROM compras WHERE mensal = 1 ${cartaoId ? 'AND cartao_id = ?' : ''} ORDER BY descricao`,
     cartaoId ? [cartaoId] : [],

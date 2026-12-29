@@ -9,6 +9,7 @@ def check(c, msg):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     pg = b.new_page()
+    pg.clock.set_fixed_time('2026-12-14T10:00:00')  # um dia qualquer no meio do mês
     pg.goto(URL); pg.wait_for_timeout(600)
     ev = pg.evaluate
     hoje = ev("(() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); })()")

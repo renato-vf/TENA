@@ -4,15 +4,16 @@ import { AlertTriangle, ArrowRight, CalendarClock, CalendarDays, Landmark, Recei
 import { store, useStore } from '../db/store';
 import { contas, lancView, marcarVariosPagos } from '../db/ops';
 import { gastosPorCategoria, livreParaGastar, paraQueFalta, projecaoDiaria, projecaoMeses, proximosVencimentos, resumoMes, saldoDisponivelHoje, saldoHoje, semDados as nadaAinda } from '../db/calc';
-import { Horizonte, ValorGrande, useAberturaDoInicio } from '../ui/horizonte';
+import { AbaHorizonte, Horizonte, ValorGrande, useAberturaDoInicio } from '../ui/horizonte';
 import { GraficoBarrasMes } from '../ui/charts';
 import { Money, MoneyVivo, Progress, Semaforo, Vazio } from '../ui/kit';
 import { Info, Pop, PopLinhas } from '../ui/pop';
+import { comValores, Vlr } from '../ui/privado';
 import { ConferirSaldo } from './Config';
 import type { Conta } from '../db/types';
 import { PayBox } from './Mes';
 import { LancamentoDialog } from './LancamentoDialog';
-import { currentYm, diffDays, fmtBRL, fmtDayMonth, lastDay, listaComE, monthName, plural, todayISO, weekday } from '../lib/format';
+import { currentYm, diffDays, fmtBRL, fmtDayMonth, lastDay, monthName, plural, todayISO, weekday } from '../lib/format';
 import { confirmar } from '../ui/servicos';
 import { antesDoPagamento, avisarPagamento } from '../ui/pagamento';
 import { saudeFinanceira, type Nivel } from '../db/analise';
@@ -144,10 +145,10 @@ function ComparacaoMes({ atual, antes, mes }: { atual: number; antes: number; me
   if (!antes) return atual ? <p className="pop-nota">Em {mes}, nada nesta categoria.</p> : null;
   const dif = atual - antes;
   const pct = Math.round((Math.abs(dif) / antes) * 100);
-  if (pct < 5) return <p className="pop-nota">Quase igual a {mes} ({fmtBRL(antes)}).</p>;
+  if (pct < 5) return <p className="pop-nota">Quase igual a {mes} (<Vlr v={antes} />).</p>;
   return (
     <p className={`pop-nota comp-mes ${dif > 0 ? 'neg' : 'pos'}`}>
-      {dif > 0 ? '▲' : '▼'} {pct}% a {dif > 0 ? 'mais' : 'menos'} que em {mes} ({fmtBRL(antes)}).
+      {dif > 0 ? '▲' : '▼'} {pct}% a {dif > 0 ? 'mais' : 'menos'} que em {mes} (<Vlr v={antes} />).
     </p>
   );
 }
@@ -186,6 +187,8 @@ export function InicioScreen(props: { irMes: (ym?: string) => void; irExtrato: (
   const pontos = projecaoDiaria(30, { semEntradasAbertas: livre.conservador, soDisponivel: true });
   const semDados = nadaAinda(livre);
   const estado = semDados ? 'neutro' : livre.livre <= 0 ? 'aperto' : livre.porDia < 3000 ? 'atencao' : 'folga';
+  // O saldo atual é o das contas do dia a dia; esta linha soma todas (com uma conta só, leva o nome dela).
+  const nomeDoTotal = listaContas.length === 1 ? listaContas[0].nome : 'Todas as contas';
 
   const quando = (data: string) => {
     const d = diffDays(hoje, data);
@@ -210,32 +213,35 @@ export function InicioScreen(props: { irMes: (ym?: string) => void; irExtrato: (
             <button className="btn hz-btn principal" onClick={() => props.irMes()}><CalendarDays size={16} className="so-celular-flex" /><span>Abrir {nomeMes}</span></button>
           </div>
         </div>
-        <div className="hz-valor">
-          <p className="hz-rotulo">Livre para gastar até {fmtDayMonth(fimMes)}</p>
-          <ValorGrande v={Math.max(0, livre.livre)} contar={abertura} />
-          <p className="hz-frase">
-            {!semDados && <Semaforo livre={livre.livre} porDia={livre.porDia} />}
-            <span>
-              {semDados
-                ? saldo > 0
-                  ? 'Por enquanto, é só o saldo das suas contas. Lance as entradas e as contas do mês para ver quanto sobra de verdade.'
-                  : 'Lance suas entradas e contas e o Trifena mostra aqui quanto sobra até o fim do mês.'
-                : livre.livre > 0
-                  ? `Cerca de ${fmtBRL(livre.porDia)} por dia, sem o saldo ficar negativo.`
-                  : livre.livre < 0 && livre.minimo
-                    ? `Faltam ${fmtBRL(-livre.livre)} ${paraQueFalta(livre)} até o fim do mês.`
-                    : `Sem folga: o saldo chega ao limite${livre.minimo ? ` em ${fmtDayMonth(livre.minimo.data)}` : ''}.`}
-            </span>
-          </p>
-          {listaContas.length > 0 && (
-            <p className="hz-saldo">
-              <span>Em conta hoje</span>
-              <MoneyVivo v={emConta} className="hz-saldo-valor" />
-              {livre.contasFora.length > 0 && <span className="hz-saldo-fora">fora {listaComE(livre.contasFora)}</span>}
+        <div className="hz-valores">
+          <div className="hz-valor">
+            <p className="hz-rotulo">Saldo atual</p>
+            <ValorGrande v={emConta} contar={abertura} />
+          </div>
+          <div className="hz-livre">
+            <p className="hz-rotulo">Livre para gastar até {fmtDayMonth(fimMes)}</p>
+            {!semDados && (
+              <p className="hz-livre-linha">
+                <MoneyVivo v={Math.max(0, livre.livre)} className="hz-livre-valor" />
+                <Semaforo livre={livre.livre} porDia={livre.porDia} />
+              </p>
+            )}
+            <p className="hz-frase">
+              {semDados ? (
+                'Lance suas entradas e contas e o Trifena mostra aqui quanto dá para gastar.'
+              ) : livre.livre > 0 ? (
+                <>Cerca de <Vlr v={livre.porDia} /> por dia, sem o saldo ficar negativo.</>
+              ) : livre.livre < 0 && livre.minimo ? (
+                <>Faltam <Vlr v={-livre.livre} /> {comValores(paraQueFalta(livre))} até o fim do mês.</>
+              ) : (
+                `O saldo chega ao limite${livre.minimo ? ` em ${fmtDayMonth(livre.minimo.data)}` : ''}.`
+              )}
             </p>
-          )}
+          </div>
         </div>
-        {pontos.length > 1 && <Horizonte pontos={pontos} fimMes={fimMes} minimo={semDados ? null : livre.minimo} animar={abertura} />}
+        {pontos.length > 1 && (celular
+          ? !semDados && <AbaHorizonte pontos={pontos} fimMes={fimMes} minimo={livre.minimo} />
+          : <Horizonte pontos={pontos} fimMes={fimMes} minimo={semDados ? null : livre.minimo} animar={abertura} />)}
       </section>
 
       <div className="card faixa">
@@ -244,10 +250,10 @@ export function InicioScreen(props: { irMes: (ym?: string) => void; irExtrato: (
           interativo
           titulo="Saldo por conta"
           largura={360}
-          rotulo="Saldo hoje: ver por conta"
+          rotulo={`${nomeDoTotal}: ver o saldo por conta`}
           alvo={
             <>
-              <span className="label"><Landmark size={15} />Saldo hoje<span className="kpi-mais" aria-hidden="true" /></span>
+              <span className="label"><Landmark size={15} /><span className="ellipsis">{nomeDoTotal}</span><span className="kpi-mais" aria-hidden="true" /></span>
               <MoneyVivo v={saldo} className="value" />
             </>
           }
@@ -267,16 +273,16 @@ export function InicioScreen(props: { irMes: (ym?: string) => void; irExtrato: (
         <Pop
           className="kpi"
           titulo="Como fecha o mês"
-          rotulo="Previsto para o fim do mês: ver a conta"
+          rotulo="Previsto no fim do mês: ver a conta"
           alvo={
             <>
-              <span className="label"><TrendingUp size={15} />Previsto para o fim do mês<span className="kpi-mais" aria-hidden="true" /></span>
+              <span className="label"><TrendingUp size={15} />Previsto no fim do mês<span className="kpi-mais" aria-hidden="true" /></span>
               <MoneyVivo v={r.fim} className="value" />
             </>
           }
         >
           <PopLinhas linhas={[
-            { r: 'Saldo hoje', v: fmtBRL(saldo) },
+            { r: livre.contasFora.length ? 'Hoje, em todas as contas' : 'Saldo atual', v: fmtBRL(saldo) },
             { r: 'Ainda entra', v: `+ ${fmtBRL(r.vaiEntrar)}` },
             { r: 'Ainda sai', v: `− ${fmtBRL(r.vaiSair)}` },
             { r: 'Fim do mês', v: fmtBRL(r.fim), forte: true },
@@ -330,7 +336,7 @@ export function InicioScreen(props: { irMes: (ym?: string) => void; irExtrato: (
         <div className="alerta erro">
           <AlertTriangle size={18} />
           <span>
-            Pela previsão, o saldo fecha <b>negativo em {monthName(negativo.ym).toLowerCase()}</b> ({fmtBRL(negativo.saldo)}). Veja a visão do ano para
+            Pela previsão, o saldo fecha <b>negativo em {monthName(negativo.ym).toLowerCase()}</b> (<Vlr v={negativo.saldo} />). Veja a visão do ano para
             se planejar.
           </span>
         </div>

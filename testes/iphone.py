@@ -116,13 +116,14 @@ with sync_playwright() as p:
       Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }""" % hoje)
     pg.wait_for_timeout(150)
     pg.reload(); pg.wait_for_timeout(1500)
-    check('abre sozinho a planilha guardada ao abrir o app', pg.evaluate('window.__tena.store.isOpen') and pg.locator('.welcome').count() == 0)
+    check('o app abre na tela inicial, com a planilha guardada à mão', not pg.evaluate('window.__tena.store.isOpen') and 'Minhas finanças' in pg.inner_text('.guardada'))
+    pg.click('.guardada'); pg.wait_for_timeout(900)
     n = pg.evaluate("window.__tena.store.value(\"SELECT count(*) FROM lancamentos WHERE descricao IN ('Padaria do teste', 'Feira rápida')\")")
     check('os lançamentos continuam lá depois de fechar e abrir', n == 2, n)
 
     # sem internet
     ctx.set_offline(True)
-    pg.reload(); pg.wait_for_timeout(1500)
+    pg.reload(); pg.wait_for_timeout(1500); pg.click('.guardada'); pg.wait_for_timeout(900)
     check('sem internet: o app abre e a planilha também', pg.evaluate('window.__tena.store.isOpen'))
     ctx.set_offline(False)
 
@@ -188,11 +189,13 @@ with sync_playwright() as p:
     cifrada = pg.evaluate("async () => { const g = await window.__tena.aparelho.lerDoAparelho(); return window.__tena.cripto.isEncrypted(g.bytes); }")
     check('com senha, o que fica no iPhone vai criptografado', cifrada)
     pg.reload(); pg.wait_for_timeout(1500)
+    check('com senha, a tela inicial não pergunta nada antes da hora', pg.locator('.modal').count() == 0 and pg.locator('.guardada').count() == 1)
+    pg.click('.guardada'); pg.wait_for_timeout(500)
     check('ao abrir, pede a senha', pg.locator('.modal input[type=password]').count() == 1)
     pg.click('.modal button:has-text("Cancelar")'); pg.wait_for_timeout(500)
     check('cancelando a senha: boas-vindas com a planilha guardada', pg.locator('.guardada').count() == 1 and 'Minhas finanças' in pg.inner_text('.guardada'))
     pg.screenshot(path=f'{SAIDA}/iphone_guardada.png')
-    pg.click('.guardada button:has-text("Abrir")'); pg.wait_for_timeout(400)
+    pg.click('.guardada'); pg.wait_for_timeout(400)
     pg.fill('.modal input[type=password]', 'tena123'); pg.keyboard.press('Enter'); pg.wait_for_timeout(1200)
     check('com a senha certa, abre', pg.evaluate('window.__tena.store.isOpen'))
 
@@ -200,7 +203,7 @@ with sync_playwright() as p:
     pg.click('.doca-menu'); pg.wait_for_timeout(400)
     pg.click('.painel-acoes button:has-text("Trocar planilha")'); pg.wait_for_timeout(800)
     check('trocar de planilha: boas-vindas com a guardada para abrir', pg.locator('.guardada').count() == 1 and not pg.evaluate('window.__tena.store.isOpen'))
-    pg.click('.acao-grande.principal'); pg.wait_for_timeout(300)
+    pg.click('.acao-grande:has-text("Criar nova planilha")'); pg.wait_for_timeout(300)
     for _ in range(3):
         pg.click('.modal button.btn.primary'); pg.wait_for_timeout(250)
     pg.click('.modal button.btn.primary:has-text("Criar planilha")'); pg.wait_for_timeout(700)
@@ -215,7 +218,7 @@ with sync_playwright() as p:
     check('nada foi substituído', g == 'Minhas finanças.tena')
 
     # ---------- margens do iPhone (entalhe e barra do início) ----------
-    pg.click('.guardada button:has-text("Abrir")'); pg.wait_for_timeout(300)
+    pg.click('.guardada'); pg.wait_for_timeout(300)
     pg.fill('.modal input[type=password]', 'tena123'); pg.keyboard.press('Enter'); pg.wait_for_timeout(1200)
     pg.evaluate("() => { const r = document.documentElement.style; r.setProperty('--sa-t', '47px'); r.setProperty('--sa-b', '34px'); }")
     pg.wait_for_timeout(300)
@@ -237,6 +240,11 @@ with sync_playwright() as p:
     check('versão nova: avisa e oferece abrir agora', 'Versão nova do Trifena' in pg.inner_text('.toasts'), pg.inner_text('.toasts'))
     ks = pg.evaluate("caches.keys()")
     check('versão nova: só o cache novo fica', len(ks) == 1 and 'nova-' in ks[0], ks)
+    pg.evaluate("window.dispatchEvent(new CustomEvent('tena:ir', { detail: 'metas' }))"); pg.wait_for_timeout(400)
+    pg.click('.toast button:has-text("Abrir agora")'); pg.wait_for_timeout(1800)
+    check('"Abrir agora" volta direto para a planilha (que pede a senha dela)', pg.locator('.modal input[type=password]').count() == 1)
+    pg.fill('.modal input[type=password]', 'tena123'); pg.keyboard.press('Enter'); pg.wait_for_timeout(1200)
+    check('e para a tela onde a pessoa estava', pg.evaluate('window.__tena.store.isOpen') and pg.inner_text('.content h1') == 'Metas', pg.locator('.content h1').all_inner_texts())
 
     check('sem erros na página', not erros, erros[:3])
     ctx.close()

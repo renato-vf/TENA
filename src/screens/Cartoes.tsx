@@ -21,6 +21,7 @@ import { Info } from '../ui/pop';
 import { useDaTela } from '../ui/voltar';
 import { dicaDesfazer, useCelular } from '../ui/celular';
 import { toastDesfazer } from '../ui/desfazer';
+import { Vlr } from '../ui/privado';
 
 const ROTULO_STATUS: Record<StatusFatura, { texto: string; cls: string }> = {
   paga: { texto: 'Paga', cls: 'pago' },
@@ -33,7 +34,7 @@ const ROTULO_STATUS: Record<StatusFatura, { texto: string; cls: string }> = {
 
 // ---------- cartão (cadastro) ----------
 
-export function CartaoDialog(props: { cartao?: Cartao; onClose: (id?: number) => void }) {
+function CartaoDialog(props: { cartao?: Cartao; onClose: (id?: number) => void }) {
   const c = props.cartao;
   const listaContas = contas();
   const [nome, setNome] = useState(c?.nome ?? '');
@@ -480,7 +481,7 @@ export function CartoesScreen() {
                 <tbody>
                   {f.itens.map((i) => (
                     <tr key={`${i.compra_id}-${i.competencia}`} className="clicavel" onClick={() => setCompra({ id: i.compra_id })} title="Editar a compra">
-                      <td className="w-dia num">{fmtDayMonth(i.data)}</td>
+                      <td className="w-dia num dia">{fmtDayMonth(i.data)}</td>
                       <td>{i.descricao}</td>
                       <td>{i.categoria_nome ? <span className="chip chip-cat" title={i.categoria_nome}><span className="bolinha" style={{ background: i.categoria_cor ?? undefined }} /><span className="ellipsis">{i.categoria_icone} {i.categoria_nome}</span></span> : <span className="faint small">—</span>}</td>
                       <td className="right">{i.parcelas ? <span className="tag">{i.parcela}/{i.parcelas}</span> : i.mensal ? <span className="tag"><Repeat size={11} />mensal</span> : <span className="faint small">à vista</span>}</td>
@@ -504,7 +505,7 @@ export function CartoesScreen() {
           <div className="col" style={{ gap: '1rem' }}>
             {cartao.limite ? (
               <section className="card card-pad col" style={{ gap: '0.5rem' }}>
-                <div className="row"><b>Limite</b><Info>Compras parceladas prendem o limite inteiro de uma vez; ele volta aos poucos, a cada fatura paga.</Info><span className="spacer" /><span className="small muted">{fmtBRL(cartao.limite)}</span></div>
+                <div className="row"><b>Limite</b><Info>Compras parceladas prendem o limite inteiro de uma vez; ele volta aos poucos, a cada fatura paga.</Info><span className="spacer" /><span className="small muted"><Vlr v={cartao.limite} /></span></div>
                 <Progress valor={usado} total={cartao.limite} />
                 <div className="row small">
                   <span className="grow">Usado <b className="num">{fmtBRL(usado)}</b></span>
@@ -539,7 +540,7 @@ export function CartoesScreen() {
                 <h3 className="grow">Assinaturas neste cartão</h3>
                 {subs.length > 0 && (
                   <span className="assin-total num">
-                    <b>{fmtBRL(subs.filter((x) => !x.fim).reduce((t, x) => t + x.valor, 0))}</b>/mês
+                    <b><Vlr v={subs.filter((x) => !x.fim).reduce((t, x) => t + x.valor, 0)} /></b>/mês
                   </span>
                 )}
               </div>
@@ -550,7 +551,7 @@ export function CartoesScreen() {
                       <li key={s.id} className={s.fim ? 'encerrada' : ''}>
                         <button className="assin-info" onClick={() => setCompra({ id: s.id })} title="Editar a assinatura">
                           <span className="assin-nome">{s.descricao}</span>
-                          <span className="assin-meta">{s.fim ? `última cobrança em ${monthShort(s.fim)}` : `${fmtBRL(s.valor * 12)} por ano`}</span>
+                          <span className="assin-meta">{s.fim ? `última cobrança em ${monthShort(s.fim)}` : <><Vlr v={s.valor * 12} /> por ano</>}</span>
                         </button>
                         <span className="assin-valor num">{fmtBRL(s.valor)}<small>/mês</small></span>
                         {!s.fim && (

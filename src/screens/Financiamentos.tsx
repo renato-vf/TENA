@@ -16,6 +16,8 @@ import { confirmar, toast } from '../ui/servicos';
 import { addMonths, currentYm, dateInMonth, fmtBRL, fmtDate, monthShort, plural, todayISO, ymOf } from '../lib/format';
 import { Info, PopLinhas } from '../ui/pop';
 import { toastDesfazer } from '../ui/desfazer';
+import { Vlr } from '../ui/privado';
+import { useCelular } from '../ui/celular';
 
 function FinanciamentoDialog(props: { f?: Financiamento; onClose: () => void }) {
   const f = props.f;
@@ -127,10 +129,10 @@ function FinanciamentoDialog(props: { f?: Financiamento; onClose: () => void }) 
         <div className="alerta info small">
           <Landmark size={16} />
           <span>
-            {restantes} {restantes === 1 ? 'parcela' : 'parcelas'} de {fmtBRL(parcela)} entram nos meses, de {monthShort(ymOf(primeira))} a {monthShort(ultima)}.
-            {' '}Somando as que faltam: <b>{fmtBRL(somaRestante)}</b>.
+            {restantes} {restantes === 1 ? 'parcela' : 'parcelas'} de <Vlr v={parcela} /> entram nos meses, de {monthShort(ymOf(primeira))} a {monthShort(ultima)}.
+            {' '}Somando as que faltam: <b><Vlr v={somaRestante} /></b>.
             {saldoReal && saldoReal < somaRestante ? (
-              <> Quitando hoje por <b>{fmtBRL(saldoReal)}</b>, você deixa de pagar <b className="pos">{fmtBRL(somaRestante - saldoReal)}</b>.</>
+              <> Quitando hoje por <b><Vlr v={saldoReal} /></b>, você deixa de pagar <b className="pos"><Vlr v={somaRestante - saldoReal} /></b>.</>
             ) : null}
           </span>
         </div>
@@ -208,19 +210,20 @@ function ValorRealDialog(props: { r: ResumoFinanciamento; onClose: () => void })
       <button className="btn primary" onClick={salvar}>Salvar</button>
     </>}>
       <p className="small muted" style={{ marginTop: 0 }}>
-        Veja no app do banco o valor para quitar hoje (às vezes chamado de "saldo devedor" ou "valor de quitação"). As {props.r.restantes} parcelas que faltam somam {fmtBRL(props.r.valorRestante)}.
+        Veja no app do banco o valor para quitar hoje (às vezes chamado de "saldo devedor" ou "valor de quitação"). As {props.r.restantes} parcelas que faltam somam <Vlr v={props.r.valorRestante} />.
       </p>
       <Field label="Valor para quitar hoje" htmlFor="vr-valor">
         <MoneyInput id="vr-valor" value={valor} onChange={setValor} autoFocus onEnter={salvar} />
       </Field>
       {valor && valor < props.r.valorRestante ? (
-        <p className="small" style={{ marginBottom: 0 }}>Quitando hoje, você deixa de pagar <b className="pos">{fmtBRL(props.r.valorRestante - valor)}</b>.</p>
+        <p className="small" style={{ marginBottom: 0 }}>Quitando hoje, você deixa de pagar <b className="pos"><Vlr v={props.r.valorRestante - valor} /></b>.</p>
       ) : null}
     </Modal>
   );
 }
 
 function CardFinanciamento({ r, editar, antecipar, atualizar }: { r: ResumoFinanciamento; editar: () => void; antecipar: () => void; atualizar: () => void }) {
+  const celular = useCelular();
   const [aberto, setAberto] = useState(false);
   const t = tipoFin(r.f.tipo);
   const total = r.pagas + r.restantes;
@@ -245,7 +248,7 @@ function CardFinanciamento({ r, editar, antecipar, atualizar }: { r: ResumoFinan
       <div className="fin-numeros">
         <div><span className="label">Parcela</span><span className="num">{fmtBRL(r.f.valor_parcela)}</span></div>
         <div><span className="label">Falta pagar</span><span className="num">{fmtBRL(r.valorRestante)}</span></div>
-        <div><span className="label">Termina em</span><span className="num">{r.ultima ? monthShort(r.ultima) : '—'}</span></div>
+        <div><span className="label">Termina em</span><span className="num dia">{r.ultima ? monthShort(r.ultima) : '—'}</span></div>
       </div>
       {!r.f.quitado_em && r.restantes > 0 && (
         <p className="fin-economia">
@@ -280,15 +283,15 @@ function CardFinanciamento({ r, editar, antecipar, atualizar }: { r: ResumoFinan
       )}
       {aberto && (
         <div className="tabela-scroll" style={{ maxHeight: '22rem', borderTop: '1px solid var(--border)' }}>
-          <table className="grade">
+          <table className="grade fin-parcelas">
             <thead><tr><th>Parcela</th><th>Vencimento</th><th className="right">Valor</th><th>Situação</th></tr></thead>
             <tbody>
               {parcelasDoFinanciamento(r.f.id).map((l) => (
                 <tr key={l.id} className={l.status === 'pago' ? 'pago' : l.vencimento < todayISO() ? 'atrasado' : ''}>
                   <td>{l.parcela ? `${l.parcela}/${l.parcelas}` : l.descricao}</td>
-                  <td className="num">{fmtDate(l.vencimento)}</td>
+                  <td className="num dia">{fmtDate(l.vencimento)}</td>
                   <td className="right num">{fmtBRL(l.status === 'pago' ? l.valor_pago : l.valor_previsto)}</td>
-                  <td className="small">{l.status === 'pago' ? `Paga em ${fmtDate(l.data_pagamento)}` : l.vencimento < todayISO() ? 'Atrasada' : 'A pagar'}</td>
+                  <td className="small">{l.status === 'pago' ? (celular ? 'Paga' : `Paga em ${fmtDate(l.data_pagamento)}`) : l.vencimento < todayISO() ? 'Atrasada' : 'A pagar'}</td>
                 </tr>
               ))}
             </tbody>
@@ -354,9 +357,9 @@ export function FinanciamentosScreen() {
                   {[...ativos].sort((a, b) => (a.ultima ?? '').localeCompare(b.ultima ?? '')).map((r) => (
                     <div className="item" key={r.f.id}>
                       <span aria-hidden="true">{tipoFin(r.f.tipo).icone}</span>
-                      <span className="grow ellipsis"><b>{r.f.nome}</b> <span className="small muted">· {fmtBRL(r.f.valor_parcela)}/mês</span></span>
+                      <span className="grow ellipsis"><b>{r.f.nome}</b> <span className="small muted">· <Vlr v={r.f.valor_parcela} />/mês</span></span>
                       <span className="small">{plural(r.restantes, 'parcela', 'parcelas')}</span>
-                      <b className="num">{r.ultima ? monthShort(r.ultima) : '—'}</b>
+                      <b className="num dia">{r.ultima ? monthShort(r.ultima) : '—'}</b>
                     </div>
                   ))}
                 </div>

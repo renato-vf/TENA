@@ -38,7 +38,7 @@ export function proximoAEncerrar(): number | null {
   return proximo < atual ? proximo : null;
 }
 
-export function pendentesDoAno(ano: number): LancamentoView[] {
+export function pendentesDoAno(ano: number): readonly LancamentoView[] {
   return lancView("l.status = 'aberto' AND l.competencia >= ? AND l.competencia <= ?", [`${ano}-01`, `${ano}-12`], 'l.vencimento');
 }
 
@@ -105,7 +105,7 @@ export function nota(ref: string): string {
   return String(store.value('SELECT texto FROM notas WHERE ref = ?', [ref]) ?? '');
 }
 
-export function notasDoAno(ano: number): { ref: string; texto: string }[] {
+export function notasDoAno(ano: number): readonly { ref: string; texto: string }[] {
   return store.all<{ ref: string; texto: string }>("SELECT ref, texto FROM notas WHERE (ref = ? OR ref LIKE ?) AND trim(texto) <> '' ORDER BY ref", [
     String(ano), `${ano}-%`,
   ]);

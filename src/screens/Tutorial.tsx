@@ -19,6 +19,7 @@ import { MarcaT } from '../ui/marca';
 import { toast } from '../ui/servicos';
 import { ehCelular, useCelular } from '../ui/celular';
 import { esquecerDaTela, useDaTela } from '../ui/voltar';
+import { Vlr } from '../ui/privado';
 import { MODO_APARELHO, NESTE } from '../db/aparelho';
 import { addMonths, currentYm, dateInMonth, fmtBRL, fmtDate, monthShort, todayISO, ymOf } from '../lib/format';
 
@@ -37,7 +38,7 @@ export type PassoId = (typeof PASSOS)[number]['id'];
 
 // ---------- estado do tutorial (guardado no próprio arquivo) ----------
 
-export function tutorialFeitos(): Set<string> {
+function tutorialFeitos(): Set<string> {
   return new Set(store.meta('tutorial_feitos', '').split(',').filter(Boolean));
 }
 
@@ -47,7 +48,7 @@ function marcarFeito(id: string) {
   store.mutate(() => store.setMeta('tutorial_feitos', [...feitos].join(',')), { undoable: false });
 }
 
-export function definirTutorial(estado: 'pendente' | 'andamento' | 'concluido' | 'dispensado') {
+function definirTutorial(estado: 'pendente' | 'andamento' | 'concluido' | 'dispensado') {
   store.mutate(() => store.setMeta('tutorial', estado), { undoable: false });
 }
 
@@ -373,7 +374,7 @@ function PassoFinanciamentos({ registrar }: { registrar: Registrar }) {
           <MoneyInput id="tu-fi-real" value={real} onChange={setReal} placeholder="Opcional" />
         </Field>
       </div>
-      {parcela ? <p className="tiny muted" style={{ margin: 0 }}>{Math.max(0, total - pagas)} parcelas de {fmtBRL(parcela)}, de {monthShort(ymOf(proxima))} a {monthShort(addMonths(ymOf(proxima), Math.max(0, total - pagas) - 1))}.</p> : null}
+      {parcela ? <p className="tiny muted" style={{ margin: 0 }}>{Math.max(0, total - pagas)} parcelas de <Vlr v={parcela} />, de {monthShort(ymOf(proxima))} a {monthShort(addMonths(ymOf(proxima), Math.max(0, total - pagas) - 1))}.</p> : null}
       <button type="button" className="btn sm" style={{ alignSelf: 'flex-start' }} disabled={!nome.trim() || !parcela} onClick={() => adicionar()}>
         <Plus size={15} />Salvar e adicionar outro
       </button>
@@ -407,11 +408,11 @@ function PassoReserva({ registrar }: { registrar: Registrar }) {
         <div className="alerta small"><LifeBuoy size={16} /><span>Lance as contas fixas (passo 4) para o Trifena calcular o seu custo de vida. Ou crie a reserva depois, na aba <b>Metas</b>.</span></div>
       ) : (
         <>
-          <p style={{ margin: 0 }}>Pelo que você lançou, um mês custa cerca de <b>{fmtBRL(custo)}</b>.</p>
+          <p style={{ margin: 0 }}>Pelo que você lançou, um mês custa cerca de <b><Vlr v={custo} /></b>.</p>
           <div className="row wrap" style={{ gap: '0.375rem' }}>
             {[3, 6, 12].map((m) => (
               <button key={m} type="button" className={`escolha mini ${meses === m ? 'on' : ''}`} onClick={() => setMeses(m)}>
-                <b>{m} meses</b><span className="small muted">{fmtBRL(custo * m)}</span>
+                <b>{m} meses</b><span className="small muted"><Vlr v={custo * m} /></span>
               </button>
             ))}
           </div>
@@ -456,8 +457,8 @@ function PassoFim() {
       <div className="grid grid-3 tut-resumo">
         <div className="kpi card"><span className="label">Previsto para o fim do mês</span><span className="value num">{fmtBRL(r.fim)}</span></div>
         <div className="kpi card destaque"><span className="label">Livre para gastar</span><span className="value num">{fmtBRL(Math.max(0, livre.livre))}</span>
-          <span className="hint">{livre.livre > 0 ? `≈ ${fmtBRL(livre.porDia)} por dia` : 'sem folga neste mês'}</span></div>
-        <div className="kpi card"><span className="label">Contas lançadas</span><span className="value num">{Number(store.value("SELECT count(*) FROM lancamentos WHERE competencia = ? AND status <> 'cancelado'", [ym]))}</span><span className="hint">neste mês</span></div>
+          <span className="hint">{livre.livre > 0 ? <>≈ <Vlr v={livre.porDia} /> por dia</> : 'sem folga neste mês'}</span></div>
+        <div className="kpi card"><span className="label">Contas lançadas</span><span className="value num dia">{Number(store.value("SELECT count(*) FROM lancamentos WHERE competencia = ? AND status <> 'cancelado'", [ym]))}</span><span className="hint">neste mês</span></div>
       </div>
       {ehCelular() && (
         <div className="tut-gestos">

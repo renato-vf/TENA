@@ -23,7 +23,7 @@ export function ehToque(): boolean {
 const TIPOS_SEM_TECLADO = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file', 'image', 'hidden']);
 
 /** Campo que abre o teclado ao receber o foco. */
-export function abreTeclado(el: Element | null): el is HTMLInputElement | HTMLTextAreaElement {
+function abreTeclado(el: Element | null): el is HTMLInputElement | HTMLTextAreaElement {
   if (el instanceof HTMLTextAreaElement) return !el.readOnly && !el.disabled;
   if (el instanceof HTMLInputElement) return !el.readOnly && !el.disabled && !TIPOS_SEM_TECLADO.has(el.type);
   return false;
@@ -78,7 +78,7 @@ export { agendar as conferirTeclado };
  * Rola a janela (a parte de dentro, que tem rolagem) até o campo ficar inteiro à vista,
  * sem mexer na página por trás.
  */
-export function mostrarCampo(el: Element | null) {
+function mostrarCampo(el: Element | null) {
   if (!(el instanceof HTMLElement)) return;
   const corpo = el.closest('.modal-body');
   if (!(corpo instanceof HTMLElement)) return;

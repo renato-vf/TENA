@@ -51,7 +51,7 @@ with sync_playwright() as p:
 
     # Versão na ajuda
     pg.get_by_role('button', name='Como usar').first.click(); pg.wait_for_timeout(500)
-    check('ajuda mostra "Trifena, versão 5.5"', pg.get_by_text('Trifena, versão 5.5').count() == 1)
+    check('ajuda mostra "Trifena, versão 5.6"', pg.get_by_text('Trifena, versão 5.6').count() == 1)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
 
     # Anos de dados: as telas mais pesadas continuam rápidas

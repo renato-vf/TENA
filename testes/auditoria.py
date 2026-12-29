@@ -117,6 +117,7 @@ with sync_playwright() as p:
                 pg.locator('.doca-menu').click(); pg.wait_for_timeout(400); coleta('o menu'); pg.locator('.doca-menu').click(); pg.wait_for_timeout(300)
         if t == 'mes':
             def abrir_edicao():
+                pg.locator('.toast').first.wait_for(state='detached', timeout=9000)  # a dica do gesto de voltar passa por cima da primeira linha
                 pg.locator('.mes-grade .w-acoes .icon-btn').first.click(force=True); pg.wait_for_timeout(300)
                 if not pg.locator('.modal').count():
                     pg.locator('.menu button, [role=menuitem]').filter(has_text=re.compile('Editar')).first.click(timeout=2000)

@@ -9,13 +9,14 @@ import { Field, Menu, Modal, Money, MoneyInput, Progress, Vazio } from '../ui/ki
 import { toqueNaLinha, useCelular } from '../ui/celular';
 import { confirmar, escolher, toast } from '../ui/servicos';
 import { LancamentoDialog } from './LancamentoDialog';
-import { addMonths, currentYm, fmtBRL, monthShort } from '../lib/format';
+import { addMonths, currentYm, monthShort } from '../lib/format';
 import { Info } from '../ui/pop';
 import { toastDesfazer } from '../ui/desfazer';
+import { Vlr } from '../ui/privado';
 
 type RecView = Recorrencia & { secao_nome: string; secao_cor: string; tipo: string; categoria_nome: string | null; categoria_icone: string | null; pagas: number; abertas: number };
 
-function listar(): RecView[] {
+function listar(): readonly RecView[] {
   return store.all<RecView>(
     `SELECT r.*, s.nome AS secao_nome, s.cor AS secao_cor, s.tipo AS tipo, c.nome AS categoria_nome, c.icone AS categoria_icone,
        (SELECT count(*) FROM lancamentos l WHERE l.recorrencia_id = r.id AND l.status = 'pago') AS pagas,
@@ -160,11 +161,11 @@ export function FixasScreen() {
           ) : <span className="lanc-meta"><span className="bolinha" style={{ background: r.secao_cor }} />{r.secao_nome}{r.categoria_nome ? ` · ${r.categoria_icone ?? ''} ${r.categoria_nome}` : ''}</span>}
         </td>
         <td className="valor"><Money v={r.tipo === 'entrada' ? r.valor : -r.valor} colorir={r.tipo === 'entrada'} /></td>
-        <td className="num center">{r.dia}</td>
+        <td className="num dia center">{r.dia}</td>
         <td className="small">
           {r.parcelas ? (
             <div className="col" style={{ gap: 4 }}>
-              <span>{r.pagas} de {r.parcelas} pagas · faltam {fmtBRL((r.parcelas - r.pagas) * r.valor)}</span>
+              <span>{r.pagas} de {r.parcelas} pagas · faltam <Vlr v={(r.parcelas - r.pagas) * r.valor} /></span>
               <Progress valor={r.pagas} total={r.parcelas} />
             </div>
           ) : (

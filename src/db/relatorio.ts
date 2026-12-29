@@ -341,7 +341,7 @@ export function montarRelatorio(ano: number, periodo: Periodo): Relatorio {
 }
 
 /** Extrato do período: todos os lançamentos, mês a mês. */
-export function extratoDoPeriodo(ano: number, periodo: Periodo): { ym: string; itens: LancamentoView[] }[] {
+export function extratoDoPeriodo(ano: number, periodo: Periodo): { ym: string; itens: readonly LancamentoView[] }[] {
   return mesesDoPeriodo(ano, periodo).map((ym) => ({
     ym, itens: lancView("l.competencia = ? AND l.status <> 'cancelado'", [ym], 's.tipo, l.vencimento, l.id'),
   }));

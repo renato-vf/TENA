@@ -21,7 +21,7 @@ function tamanho(bytes: number): string {
   return bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-export function avisarResultado(r: ResultadoBackup | 'cancelado') {
+function avisarResultado(r: ResultadoBackup | 'cancelado') {
   if (r === 'ok') toast('Cópia de segurança feita.');
   else if (r === 'sem-permissao') toast('O navegador não deu permissão para gravar na pasta. Tente de novo.', 'erro');
   else if (r === 'erro') toast('Não foi possível gravar a cópia. Escolha a pasta de novo.', 'erro');

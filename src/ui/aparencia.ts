@@ -8,32 +8,49 @@ const sistemaEscuro = () => !!window.matchMedia?.('(prefers-color-scheme: dark)'
 /** Letra escolhida na janela "Nova planilha", antes de existir planilha para guardar a escolha. */
 let fonteEmTeste: string | null = null;
 
-let lembrada = '';
+interface Lembrada {
+  tema?: string;
+  fonte?: string;
+}
 
-/** Guarda o tema e a letra para a próxima abertura (o index.html aplica antes do primeiro desenho). */
-function lembrar(tema: string, fonte: string) {
-  const v = JSON.stringify({ tema, fonte });
-  if (v === lembrada) return;
-  lembrada = v;
+/** O tema e a letra da última planilha aberta: valem na tela inicial e no primeiro desenho (index.html). */
+function lerLembrada(): Lembrada {
   try {
-    localStorage.setItem('tena:aparencia', v);
+    return (JSON.parse(localStorage.getItem('tena:aparencia') ?? '{}') as Lembrada) ?? {};
+  } catch {
+    return {};
+  }
+}
+let lembrada = lerLembrada();
+
+function lembrar(tema: string, fonte: string) {
+  if (lembrada.tema === tema && lembrada.fonte === fonte) return;
+  lembrada = { tema, fonte };
+  try {
+    localStorage.setItem('tena:aparencia', JSON.stringify(lembrada));
   } catch {
     /* sem onde guardar: abre no tema do aparelho */
   }
 }
 
+function porTema(tema: string, fonte: string): boolean {
+  const escuro = tema === 'escuro' || (tema !== 'claro' && sistemaEscuro());
+  const nome = escuro ? 'dark' : 'light';
+  if (raiz.dataset.theme !== nome) raiz.dataset.theme = nome;
+  if (raiz.dataset.fonte !== fonte) raiz.dataset.fonte = fonte;
+  return escuro;
+}
+
 export function aplicarAparencia() {
   if (!store.isOpen) {
-    raiz.dataset.theme = sistemaEscuro() ? 'dark' : 'light';
-    raiz.dataset.fonte = fonteEmTeste ?? 'normal';
+    porTema(lembrada.tema ?? 'sistema', fonteEmTeste ?? lembrada.fonte ?? 'normal');
     limparPaleta();
     return;
   }
   const tema = store.meta('tema');
-  if (!store.file.isExample) lembrar(tema, store.meta('fonte'));
-  const escuro = tema === 'escuro' || (tema === 'sistema' && sistemaEscuro());
-  raiz.dataset.theme = escuro ? 'dark' : 'light';
-  raiz.dataset.fonte = store.meta('fonte');
+  const fonte = store.meta('fonte');
+  if (!store.file.isExample) lembrar(tema, fonte);
+  const escuro = porTema(tema, fonte);
   // Cor da marca (petróleo; no escuro, o verde da folha) ou a paleta montada a partir da cor escolhida.
   // Cores padrão de versões antigas (azul e verde-água) só valem como escolha se a pessoa escolheu de fato.
   const d = (store.meta('destaque') || '').toLowerCase();

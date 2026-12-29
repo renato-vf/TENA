@@ -6,7 +6,7 @@ import type { Meta } from './types';
 import { _marcarPago, _materializar, _secaoSistema, contaPadraoId, horizonte, limiteFechado } from './ops';
 import { addMonths, currentYm, dateInMonth, monthsBetween, nowStamp, todayISO, ymOf } from '../lib/format';
 
-export function metas(incluirInativas = false): Meta[] {
+export function metas(incluirInativas = false): readonly Meta[] {
   return store.all<Meta>(`SELECT * FROM metas ${incluirInativas ? '' : 'WHERE ativa = 1'} ORDER BY reserva DESC, ordem, id`);
 }
 

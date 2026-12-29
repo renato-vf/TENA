@@ -1,11 +1,12 @@
 // Peças de interface reutilizadas em todas as telas.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronLeft, Plus, X } from 'lucide-react';
+import { Check, ChevronLeft, EyeOff, Plus, X } from 'lucide-react';
 import { fmtBRL, fmtNum, parseMoney } from '../lib/format';
 import { conferirTeclado, ehToque, enterAvanca, fecharTeclado, prepararCampo, prepararCampos, toqueFechaTeclado } from './teclado';
 import { aplicarPaleta, NOMES_CORES, paletaDestaque } from './cores';
 import { ehCelular, useCelular, verboTocar } from './celular';
+import { alternarPrivado, usePrivado } from './privado';
 import { confirmar } from './servicos';
 import { copiarTudo, porRolagens, useVoltar, type Rolagem } from './voltar';
 
@@ -47,6 +48,7 @@ export function Modal(props: {
 }) {
   const { onClose } = props;
   const celular = useCelular();
+  const privado = usePrivado();
   const fundo = useRef<HTMLDivElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
   const corpo = useRef<HTMLDivElement>(null);
@@ -137,6 +139,11 @@ export function Modal(props: {
             </button>
           )}
           <h2 className="grow">{props.titulo}</h2>
+          {privado && (
+            <button className="icon-btn modal-olho" onClick={alternarPrivado} aria-label="Mostrar valores" title="Mostrar os valores">
+              <EyeOff size={18} />
+            </button>
+          )}
           <button className="icon-btn" onClick={onClose} aria-label="Fechar" title="Fechar (Esc)">
             <X size={18} />
           </button>
@@ -298,15 +305,6 @@ export function useValorAnimado(alvo: number, opcoes: { de?: number; duracao?: n
 export function MoneyVivo(props: { v: number; sinal?: boolean; colorir?: boolean; className?: string; de?: number }) {
   const x = useValorAnimado(props.v, { de: props.de });
   return <Money v={x} sinal={props.sinal} colorir={props.colorir} className={props.className} />;
-}
-
-export function Chip(props: { cor?: string | null; children: ReactNode; title?: string }) {
-  return (
-    <span className="chip" title={props.title}>
-      {props.cor && <span className="bolinha" style={{ background: props.cor }} />}
-      <span className="ellipsis">{props.children}</span>
-    </span>
-  );
 }
 
 export function Progress(props: { valor: number; total: number }) {
@@ -620,7 +618,7 @@ export function EditDay(props: { value: number; max: number; onSave: (d: number)
     );
   }
   return (
-    <button type="button" className="cell-edit num" title={`${verboTocar(true)} para mudar o dia`} onClick={() => { setV(String(props.value)); setEditando(true); }}>
+    <button type="button" className="cell-edit num dia" title={`${verboTocar(true)} para mudar o dia`} onClick={() => { setV(String(props.value)); setEditando(true); }}>
       {props.render ?? props.value}
     </button>
   );

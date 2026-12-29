@@ -6,12 +6,13 @@ import {
   abrirArquivo, abrirDoAparelho, abrirExemplo, abrirRecente, criarNovo, descartarRecuperacao, esquecerRecente, lerRecuperacao, listarRecentes, recuperar,
   suportaArquivoDireto, type Recente, type Recuperacao,
 } from '../db/file';
-import { abertoComoApp, lerDoAparelho, MODO_APARELHO, NESTE, type NoAparelho } from '../db/aparelho';
+import { abertoComoApp, abertura, lerDoAparelho, MODO_APARELHO, NESTE, type NoAparelho } from '../db/aparelho';
 import { MODELOS, type TemplateId } from '../db/schema';
 import { EscolhaDaLetra, Field, Modal, MoneyInput, Seg, Switch } from '../ui/kit';
 import { ehToque } from '../ui/teclado';
 import { experimentarFonte } from '../ui/aparencia';
 import { IconeTrifena, IconeTrifenaAnimado, PalavraTrifena } from '../ui/marca';
+import { voltouDeRecarregar } from '../ui/navegar';
 import { alertar } from '../ui/servicos';
 import { addMonths, currentYm, fmtDate, fmtTime, monthLabel, todayISO } from '../lib/format';
 
@@ -24,7 +25,7 @@ function NovoArquivo({ onClose }: { onClose: () => void }) {
   const [mes, setMes] = useState(addMonths(currentYm(), 1));
   const [contaNome, setContaNome] = useState('Conta principal');
   const [saldo, setSaldo] = useState<number | null>(0);
-  const [fonte, setFonte] = useState('normal');
+  const [fonte, setFonte] = useState(() => document.documentElement.dataset.fonte || 'normal'); // quem já usa a letra maior continua com ela
   const [modo, setModo] = useState('completo');
   const [tutorial, setTutorial] = useState(true);
   const [criando, setCriando] = useState(false);
@@ -162,8 +163,11 @@ function NovoArquivo({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** No celular, a planilha guardada abre sozinha só uma vez, quando o app abre (depois, a pessoa escolhe). */
-let abriuNaCarga = false;
+/**
+ * No celular, o app começa por esta tela. A planilha guardada só abre direto quando ele carrega, e só se a pessoa
+ * escolheu assim nas Configurações ou se ele recarregou no meio do uso (trocou de versão).
+ */
+let abrirDireto = MODO_APARELHO && (voltouDeRecarregar() || abertura() === 'planilha');
 
 function quandoFoi(ms: number): string {
   const d = new Date(ms);
@@ -181,7 +185,7 @@ export function Boasvindas() {
   const [erro, setErro] = useState('');
   /** A planilha guardada no aparelho (celular). */
   const [guardada, setGuardada] = useState<NoAparelho | undefined>();
-  const [abrindo, setAbrindo] = useState(MODO_APARELHO && !abriuNaCarga);
+  const [carregando, setCarregando] = useState(MODO_APARELHO);
 
   useEffect(() => {
     void listarRecentes().then(setRecentes);
@@ -191,20 +195,17 @@ export function Boasvindas() {
     void lerDoAparelho().then(async (g) => {
       if (!vivo) return;
       setGuardada(g);
-      if (g && !abriuNaCarga) {
-        abriuNaCarga = true;
-        const ok = await abrirDoAparelho().catch(() => false);
-        if (ok) return; // a tela troca para a planilha
-      }
-      abriuNaCarga = true;
-      if (vivo) setAbrindo(false);
+      const direto = abrirDireto;
+      abrirDireto = false;
+      if (g && direto && (await abrirDoAparelho().catch(() => false))) return; // a tela troca para a planilha
+      if (vivo) setCarregando(false);
     });
     return () => {
       vivo = false;
     };
   }, []);
 
-  if (abrindo) {
+  if (carregando) {
     return (
       <div className="abertura" aria-busy="true"><IconeTrifena size={84} /></div>
     );
@@ -220,7 +221,7 @@ export function Boasvindas() {
   };
 
   return (
-    <div className="welcome">
+    <div className={`welcome ${guardada ? 'de-volta' : ''}`}>
       <div className="welcome-card">
         <div className="welcome-hero">
           <IconeTrifenaAnimado size={84} />
@@ -257,18 +258,18 @@ export function Boasvindas() {
         )}
 
         {guardada && (
-          <div className="card guardada">
+          <button className="card guardada" onClick={() => tentar(abrirDoAparelho)}>
             <IconeTrifena size={44} />
-            <div className="grow">
+            <span className="grow">
               <b className="ellipsis">{guardada.nome.replace(/\.(tena|compasso)$/i, '')}</b>
               <span className="small muted">Guardada {NESTE} · última mudança {quandoFoi(guardada.quando)}</span>
-            </div>
-            <button className="btn primary sm" onClick={() => tentar(abrirDoAparelho)}>Abrir</button>
-          </div>
+            </span>
+            <span className="btn primary sm">Abrir</span>
+          </button>
         )}
 
         <div className="acoes-grandes">
-          <button className="acao-grande principal" onClick={() => setNovo(true)}>
+          <button className={`acao-grande ${guardada ? '' : 'principal'}`} onClick={() => setNovo(true)}>
             <span className="ic"><FilePlus2 size={22} /></span>
             <span className="bold">Criar nova planilha</span>
             <span className="small muted">Comece do zero, com um modelo pronto de seções e categorias.</span>

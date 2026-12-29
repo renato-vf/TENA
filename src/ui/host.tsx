@@ -2,6 +2,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { AlertTriangle, Lock } from 'lucide-react';
 import { Modal } from './kit';
+import { comValores } from './privado';
 import { avisosAtuais, dialogoAtual, dispensarAviso, fecharDialogo, ouvirAvisos, ouvirDialogos, type PedidoDialogo } from './servicos';
 
 export function DialogHost() {
@@ -32,26 +33,26 @@ function Dialogo({ d }: { d: PedidoDialogo }) {
           </>
         }
       >
-        <p style={{ whiteSpace: 'pre-line' }}>{d.mensagem}</p>
+        <p style={{ whiteSpace: 'pre-line' }}>{comValores(d.mensagem)}</p>
       </Modal>
     );
   }
   if (d.tipo === 'alerta') {
     return (
       <Modal titulo={d.titulo} onClose={() => fechar(undefined)} rodape={<button className="btn primary" onClick={() => fechar(undefined)}>Entendi</button>}>
-        <p style={{ whiteSpace: 'pre-line' }}>{d.mensagem}</p>
+        <p style={{ whiteSpace: 'pre-line' }}>{comValores(d.mensagem)}</p>
       </Modal>
     );
   }
   if (d.tipo === 'escolha') {
     return (
       <Modal titulo={d.titulo} onClose={() => fechar(null)} rodape={<button className="btn" onClick={() => fechar(null)}>Cancelar</button>}>
-        {d.mensagem && <p className="muted">{d.mensagem}</p>}
+        {d.mensagem && <p className="muted">{comValores(d.mensagem)}</p>}
         <div className="col">
           {d.opcoes.map((o, i) => (
             <button key={i} className={`escolha ${o.perigo ? 'perigo' : ''}`} onClick={() => fechar(o.valor)}>
-              <span className={`bold ${o.perigo ? 'neg' : ''}`}>{o.rotulo}</span>
-              {o.descricao && <span className="small muted">{o.descricao}</span>}
+              <span className={`bold ${o.perigo ? 'neg' : ''}`}>{comValores(o.rotulo)}</span>
+              {o.descricao && <span className="small muted">{comValores(o.descricao)}</span>}
             </button>
           ))}
         </div>
@@ -145,7 +146,7 @@ export function Toasts() {
       {lista.map((a) => (
         // Um toque dispensa o aviso; o botão também (senão "Desfazer" ficaria ali para desfazer mais uma vez).
         <div key={a.id} className={`toast ${a.tipo === 'erro' ? 'erro' : ''}`} onClick={() => dispensarAviso(a.id)}>
-          <span>{a.texto}</span>
+          <span>{comValores(a.texto)}</span>
           {a.acao && <button onClick={a.acao.fn}>{a.acao.rotulo}</button>}
         </div>
       ))}

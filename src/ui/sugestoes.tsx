@@ -19,12 +19,9 @@ export interface Sugestao {
   ultimo: string;
 }
 
-let cache: { versao: number; lista: Sugestao[] } | null = null;
-
 /** Lançamentos já feitos, um por descrição (o mais recente de cada), dos mais usados para os menos. */
-export function historicoDeLancamentos(): Sugestao[] {
-  if (cache && cache.versao === store.version) return cache.lista;
-  const lista = store.all<Sugestao>(
+export function historicoDeLancamentos(): readonly Sugestao[] {
+  return store.all<Sugestao>(
     `SELECT l.descricao AS descricao, l.secao_id AS secao_id, s.nome AS secao_nome, l.categoria_id AS categoria_id,
             c.nome AS categoria_nome, c.icone AS categoria_icone, l.conta_id AS conta_id, l.valor_previsto AS valor,
             max(l.vencimento) AS ultimo, count(*) AS n
@@ -36,14 +33,12 @@ export function historicoDeLancamentos(): Sugestao[] {
      ORDER BY ultimo DESC
      LIMIT 800`,
   );
-  cache = { versao: store.version, lista };
-  return lista;
 }
 
 const sem = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
 /** As melhores sugestões para o que já foi digitado (começo da descrição primeiro, depois começo de palavra). */
-export function filtrarSugestoes(lista: Sugestao[], termo: string, max = 6): Sugestao[] {
+export function filtrarSugestoes(lista: readonly Sugestao[], termo: string, max = 6): Sugestao[] {
   const t = sem(termo);
   if (t.length < 2) return [];
   const pontos = (s: Sugestao) => {

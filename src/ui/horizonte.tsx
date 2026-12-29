@@ -1,11 +1,16 @@
 // O Horizonte: o saldo dos próximos dias desenhado como uma paisagem.
-// Fica no painel principal do Início. A cor do brilho (definida no CSS pela classe
-// do painel) diz como está o mês: folga (verde), atenção (âmbar) ou aperto (coral).
+// Fica no painel principal do Início; no celular, dentro de uma aba que abre com um toque.
+// A cor do brilho (definida no CSS pela classe do painel) diz como está o mês: folga (verde),
+// atenção (âmbar) ou aperto (coral).
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { CalendarRange } from 'lucide-react';
 import type { PontoDia } from '../db/calc';
 import { fmtBRL, fmtDayMonth, weekday } from '../lib/format';
 import { escalaDaLetra, larguraTexto } from './charts';
 import { semMovimento, useValorAnimado } from './kit';
+import { Vlr } from './privado';
+import { useSonda } from './sonda';
+import { useDaTela } from './voltar';
 
 /** A abertura (número contando e linha se desenhando) acontece uma vez por sessão. */
 let jaAnimou = false;
@@ -25,10 +30,10 @@ export function ValorGrande({ v, contar }: { v: number; contar?: boolean }) {
   const reais = Math.floor(abs / 100).toLocaleString('pt-BR');
   const cent = String(abs % 100).padStart(2, '0');
   return (
-    <span className="hz-num num">
+    <span className={`hz-num num ${v < 0 ? 'devendo' : ''}`}>
       <span className="sr-only">{fmtBRL(v)}</span>
       <span aria-hidden="true" className="hz-num-vis">
-        {x < 0 && <span>−</span>}
+        {x < 0 && <span className="hz-menos">−</span>}
         <span className="hz-moeda">R$</span>
         <span>{reais}</span>
         <span className="hz-cent">,{cent}</span>
@@ -78,12 +83,70 @@ function curva(xs: number[], ys: number[]): string {
   return p;
 }
 
-export function Horizonte(props: { pontos: PontoDia[]; fimMes: string; minimo: { data: string; saldo: number } | null; animar: boolean; margem?: number }) {
+interface PropsHorizonte {
+  pontos: PontoDia[];
+  fimMes: string;
+  minimo: { data: string; saldo: number } | null;
+  animar: boolean;
+}
+
+/** A mesma linha, em miniatura: diz o que há dentro da aba antes de abrir. */
+function Miniatura({ pontos }: { pontos: PontoDia[] }) {
+  const [W, H, B] = [72, 24, 3];
+  const vals = pontos.map((p) => p.saldo);
+  const [min, max] = [Math.min(...vals), Math.max(...vals)];
+  const y = (v: number) => (max === min ? H / 2 : H - B - ((v - min) / (max - min)) * (H - 2 * B));
+  return (
+    <svg className="hz-mini" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      <path d={curva(pontos.map((_, i) => B + (i / (pontos.length - 1)) * (W - 2 * B)), vals.map(y))} />
+    </svg>
+  );
+}
+
+/** No celular, o gráfico fica guardado numa aba: a página rola por cima dela sem acender nada. */
+export function AbaHorizonte(props: Omit<PropsHorizonte, 'animar'>) {
+  const [aberta, setAberta] = useDaTela('inicio-grafico', false);
+  // Ao fechar, o gráfico só sai de cena depois que a aba terminou de encolher.
+  const [montado, setMontado] = useState(aberta);
+  const abriuAgora = useRef(false);
+  const corpo = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!aberta) {
+      const t = window.setTimeout(() => setMontado(false), 340);
+      return () => window.clearTimeout(t);
+    }
+    setMontado(true);
+    // Abre para baixo: se o gráfico não couber acima dos botões, a página sobe só o que falta.
+    if (!abriuAgora.current || !corpo.current) return;
+    const fim = corpo.current.getBoundingClientRect().top + corpo.current.firstElementChild!.scrollHeight;
+    const limite = (document.querySelector('.doca')?.getBoundingClientRect().top ?? window.innerHeight) - 40; // a faixa que desbota o fim da tela
+    if (fim > limite) window.scrollBy({ top: fim - limite, behavior: semMovimento() ? 'auto' : 'smooth' });
+  }, [aberta]);
+  return (
+    <div className={`hz-aba ${aberta ? 'aberta' : ''}`}>
+      <button
+        className="hz-aba-botao"
+        aria-expanded={aberta}
+        aria-controls="hz-aba-corpo"
+        onClick={() => {
+          abriuAgora.current = !aberta;
+          setAberta(!aberta);
+        }}
+      >
+        <CalendarRange size={17} aria-hidden="true" />
+        <span className="hz-aba-nome">Próximos 30 dias<span className="kpi-mais" aria-hidden="true" /></span>
+        <Miniatura pontos={props.pontos} />
+      </button>
+      <div className="hz-aba-corpo" id="hz-aba-corpo" ref={corpo}>
+        <div>{(aberta || montado) && <Horizonte {...props} animar={abriuAgora.current && !semMovimento()} />}</div>
+      </div>
+    </div>
+  );
+}
+
+export function Horizonte(props: PropsHorizonte) {
   const caixa = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(0);
-  const [foco, setFoco] = useState<number | null>(null);
-  const soltar = useRef<number>(0);
-  useEffect(() => () => window.clearTimeout(soltar.current), []);
   const id = useId().replace(/:/g, '');
   useLayoutEffect(() => {
     const el = caixa.current;
@@ -117,7 +180,7 @@ export function Horizonte(props: { pontos: PontoDia[]; fimMes: string; minimo: {
   const iMin = props.minimo ? pontos.findIndex((p) => p.data === props.minimo!.data) : -1;
   const zero = lo < 0 && hi > 0 ? Y(0) : null;
   const ultimo = pontos[n - 1];
-  const M = props.margem ?? (W < 560 ? 24 * k : 34); // rótulos alinhados com o texto do painel
+  const M = W < 560 ? 24 * k : 34; // rótulos alinhados com o texto do painel
   const xm = iMin >= 0 ? X(iMin) : 0;
   const ym = iMin >= 0 ? Y(vals[iMin]) : 0;
   const minEsq = xm > W * 0.7;
@@ -140,11 +203,10 @@ export function Horizonte(props: { pontos: PontoDia[]; fimMes: string; minimo: {
   const viradaBate = iMin >= 0 && xFim + 8 < minDe + largMin + 8 && xFim + 8 + larguraTexto('virada do mês', 13, 550) > minDe - 8 && yVirada > yMin - 26 * k && yVirada < yMin + 32 * k;
   const linhaBate = iMin >= 0 && xFim > minDe - 6 && xFim < minDe + largMin + 6;
 
-  // Passar o mouse ou arrastar o dedo: mostra o saldo daquele dia.
-  const indice = (clientX: number) => {
-    const r = caixa.current!.getBoundingClientRect();
-    return Math.max(0, Math.min(n - 1, Math.round(((clientX - r.left) / Math.max(1, W)) * (n - 1))));
-  };
+  // Passar o mouse, tocar ou deslizar o dedo para os lados: mostra o saldo daquele dia.
+  const { sel: foco, setSel: setFoco, sonda } = useSonda((x) =>
+    Math.max(0, Math.min(n - 1, Math.round(((x - caixa.current!.getBoundingClientRect().left) / Math.max(1, W)) * (n - 1)))),
+  );
   const f = foco !== null && foco < n ? foco : null;
   const delta = f !== null && f > 0 ? vals[f] - vals[f - 1] : 0;
   const bolhaX = f !== null ? Math.min(Math.max(X(f), 92), W - 92) : 0;
@@ -155,14 +217,7 @@ export function Horizonte(props: { pontos: PontoDia[]; fimMes: string; minimo: {
       ref={caixa}
       tabIndex={0}
       aria-label="Saldo dia a dia. Use as setas para ver cada dia."
-      onPointerMove={(e) => { window.clearTimeout(soltar.current); setFoco(indice(e.clientX)); }}
-      onPointerDown={(e) => { window.clearTimeout(soltar.current); setFoco(indice(e.clientX)); }}
-      onPointerLeave={(e) => {
-        // no toque, a bolha fica um pouco na tela depois que o dedo sai
-        window.clearTimeout(soltar.current);
-        if (e.pointerType === 'mouse') setFoco(null);
-        else soltar.current = window.setTimeout(() => setFoco(null), 2600);
-      }}
+      {...sonda}
       onBlur={() => setFoco(null)}
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -210,10 +265,8 @@ export function Horizonte(props: { pontos: PontoDia[]; fimMes: string; minimo: {
               <line className="hz-min-haste" x1={xm} x2={xm} y1={ym - 8} y2={ym - 30 * k} />
               <circle className="hz-halo" cx={xm} cy={ym} r={13} />
               <circle cx={xm} cy={ym} r={5.5} />
-              <text x={xmTexto} y={yMin} textAnchor={minEsq ? 'end' : 'start'}>
-                <tspan className="hz-min-titulo">menor saldo do mês</tspan>
-                <tspan x={xmTexto} dy="1.3em">{rMin}</tspan>
-              </text>
+              <text className="hz-min-titulo" x={xmTexto} y={yMin} textAnchor={minEsq ? 'end' : 'start'}>menor saldo do mês</text>
+              <text className="v" x={xmTexto} y={yMin + 17 * k} textAnchor={minEsq ? 'end' : 'start'}>{rMin}</text>
             </g>
           )}
         </svg>
@@ -223,7 +276,7 @@ export function Horizonte(props: { pontos: PontoDia[]; fimMes: string; minimo: {
           <>
             <span className="hz-bolha-dia">{f === 0 ? 'Hoje' : `${weekday(pontos[f].data)}, ${fmtDayMonth(pontos[f].data)}`}</span>
             <b className="num">{fmtBRL(vals[f])}</b>
-            {delta !== 0 && <span className={`hz-bolha-mov ${delta > 0 ? 'entra' : ''}`}>{delta > 0 ? 'entra' : 'sai'} {fmtBRL(Math.abs(delta))} neste dia</span>}
+            {delta !== 0 && <span className={`hz-bolha-mov ${delta > 0 ? 'entra' : ''}`}>{delta > 0 ? 'entra' : 'sai'} <Vlr v={Math.abs(delta)} /> neste dia</span>}
           </>
         )}
       </div>

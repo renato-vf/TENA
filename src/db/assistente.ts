@@ -243,7 +243,7 @@ function acharData(f: Frase, futuro: boolean): DataAchada | null {
 
 // ---------- o que a planilha sabe ----------
 
-function categoriasAtivas(): Categoria[] {
+function categoriasAtivas(): readonly Categoria[] {
   return store.all<Categoria>('SELECT * FROM categorias WHERE ativa = 1 ORDER BY ordem, nome');
 }
 
@@ -950,7 +950,7 @@ export function responder(p: Pergunta): Resposta {
       const total = saldoHoje();
       const linhas = lista.map((c) => ({ rotulo: c.nome, valor: fmtBRL(saldoHoje(c.id)) }));
       return {
-        texto: disp === total ? `Em conta hoje: ${fmtBRL(total)}.` : `Em conta hoje: ${fmtBRL(disp)}. Somando tudo (com poupança e investimentos): ${fmtBRL(total)}.`,
+        texto: disp === total ? `Saldo atual: ${fmtBRL(total)}.` : `Saldo atual: ${fmtBRL(disp)}. Somando tudo (com poupança e investimentos): ${fmtBRL(total)}.`,
         linhas: lista.length > 1 ? linhas : undefined,
       };
     }
@@ -1134,7 +1134,7 @@ export function executar(p: Lancar | Pagar): Feito {
   let texto = p.tipo === 'entrada'
     ? pagoAgora ? `Lancei a entrada “${p.descricao}”.` : `Anotei “${p.descricao}” para receber.`
     : pagoAgora ? `Lancei “${p.descricao}”.` : parcelado ? `Anotei “${p.descricao}” em ${p.parcelas} parcelas para pagar.` : `Anotei “${p.descricao}” para pagar.`;
-  if (depois !== antes) texto += ` Em conta hoje: ${fmtBRL(depois)}.`;
+  if (depois !== antes) texto += ` Saldo atual: ${fmtBRL(depois)}.`;
   return {
     texto,
     linhas,
@@ -1174,7 +1174,7 @@ function darBaixa(p: Pagar): Feito {
   const depoisSaldo = saldoDisponivelHoje();
   let texto = entrada ? `Marquei “${l.descricao}” como recebido.` : `Dei baixa em “${l.descricao}”.`;
   if (depoisSaldo !== antesSaldo) {
-    texto += ` Em conta hoje: ${fmtBRL(depoisSaldo)}.`;
+    texto += ` Saldo atual: ${fmtBRL(depoisSaldo)}.`;
     if (!entrada && livreParaGastar(currentYm()).livre === antesLivre) texto += ' O livre para gastar já contava com ela.';
   }
   return {

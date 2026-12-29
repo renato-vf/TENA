@@ -20,7 +20,7 @@ export function irPara(tela: Tela, extra?: { cartaoId?: number; fatura?: string;
 // ---------- voltar ao mesmo lugar ----------
 // Quando a planilha é recarregada (ela mudou no outro computador), a pessoa continua
 // na mesma aba e no mesmo mês em que estava.
-export interface Lugar {
+interface Lugar {
   tela?: Tela;
   ym?: string;
   ano?: number;
@@ -30,6 +30,30 @@ let retomada: Lugar | null = null;
 
 export function prepararRetomada() {
   retomada = { ...lugarAtual };
+}
+
+const CHAVE_RETOMAR = 'tena:retomar';
+
+/** O app vai recarregar para trocar de versão: guarda onde a pessoa está, para a planilha abrir de novo ali. */
+export function lembrarLugar() {
+  try {
+    sessionStorage.setItem(CHAVE_RETOMAR, JSON.stringify(lugarAtual));
+  } catch {
+    /* sem sessionStorage: começa pela tela inicial */
+  }
+}
+
+/** Diz, uma vez só, se o app acabou de recarregar no meio do uso (e deixa o lugar pronto para retomar). */
+export function voltouDeRecarregar(): boolean {
+  try {
+    const guardado = sessionStorage.getItem(CHAVE_RETOMAR);
+    if (!guardado) return false;
+    sessionStorage.removeItem(CHAVE_RETOMAR);
+    retomada = JSON.parse(guardado) as Lugar;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** O lugar a retomar (lido uma vez ao montar as telas). */

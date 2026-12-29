@@ -1,7 +1,7 @@
 // Trifena: guarda o app no aparelho para ele abrir sem internet.
 // A versão abaixo muda a cada versão nova do Trifena; o iPhone percebe a mudança, baixa a versão
 // nova em segundo plano e ela passa a abrir na próxima vez.
-const VERSAO = '5.5.0-26532b88462d';
+const VERSAO = '5.6.0-6c1109dc681b';
 const CACHE = `tena-${VERSAO}`;
 const ARQUIVOS = ['./', './manifest.webmanifest', './icones/icone-180.png', './icones/icone-192.png', './icones/icone-512.png', './icones/icone-512-maskable.png'];
 

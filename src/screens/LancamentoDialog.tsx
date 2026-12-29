@@ -18,6 +18,7 @@ import { cartoes, criarCompra, faturaDaCompra, vencimentoDaFatura } from '../db/
 import { lerCodigo, type CodigoLido } from '../lib/codigos';
 import { irPara } from '../ui/navegar';
 import { toastDesfazer } from '../ui/desfazer';
+import { comValores, Vlr } from '../ui/privado';
 
 export interface LancamentoDialogProps {
   id?: number;
@@ -223,7 +224,7 @@ export function LancamentoDialog(props: LancamentoDialogProps) {
                 placeholder="Ex.: 34191.79001 01043.510047 91020.150008 8 92340000015000" />
               {lido && (
                 <span className="small pos">
-                  ✓ {lido.detalhe}{lido.valor ? ` · ${fmtBRL(lido.valor)}` : ''}{lido.vencimento ? ` · vence ${fmtDate(lido.vencimento)}` : ''}
+                  ✓ {lido.detalhe}{lido.valor ? <> · <Vlr v={lido.valor} /></> : ''}{lido.vencimento ? ` · vence ${fmtDate(lido.vencimento)}` : ''}
                   {lido.aviso && <span className="warn-text"> — {lido.aviso}</span>}
                 </span>
               )}
@@ -357,7 +358,7 @@ export function LancamentoDialog(props: LancamentoDialogProps) {
         {infoRepeticao && (
           <div className="full alerta info small">
             <Repeat size={16} />
-            <span>{infoRepeticao} Para mudar a repetição inteira, use a tela <b>Fixas e parcelas</b>.</span>
+            <span>{comValores(infoRepeticao)} Para mudar a repetição inteira, use a tela <b>Fixas e parcelas</b>.</span>
           </div>
         )}
 

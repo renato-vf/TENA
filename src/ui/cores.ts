@@ -5,14 +5,14 @@
 type RGB = [number, number, number];
 type HSL = [number, number, number];
 
-export function hexRgb(hex: string): RGB | null {
+function hexRgb(hex: string): RGB | null {
   const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(hex.trim());
   if (!m) return null;
   const h = m[1].length === 3 ? m[1].replace(/./g, (c) => c + c) : m[1];
   return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
 }
 
-export function rgbHex([r, g, b]: RGB): string {
+function rgbHex([r, g, b]: RGB): string {
   return '#' + [r, g, b].map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('');
 }
 
@@ -40,7 +40,7 @@ function hslRgb([h, s, l]: HSL): RGB {
 const hsl = (h: number, s: number, l: number) => rgbHex(hslRgb([h, Math.min(1, Math.max(0, s)), Math.min(1, Math.max(0, l))]));
 
 /** Luminância relativa (WCAG). */
-export function luminancia(hex: string): number {
+function luminancia(hex: string): number {
   const rgb = hexRgb(hex);
   if (!rgb) return 0;
   const [r, g, b] = rgb.map((v) => {
@@ -51,7 +51,7 @@ export function luminancia(hex: string): number {
 }
 
 /** Contraste entre duas cores (1 a 21). */
-export function contraste(a: string, b: string): number {
+function contraste(a: string, b: string): number {
   const [x, y] = [luminancia(a), luminancia(b)].sort((p, q) => q - p);
   return (x + 0.05) / (y + 0.05);
 }
@@ -74,12 +74,7 @@ function vivaLegivel(h: number, s: number, l: number): [string, string] {
   return l - le <= lc - l ? [escura, BRANCO] : [clara, ESCURO_TEXTO];
 }
 
-/** Texto que fica melhor por cima de uma cor: quase preto ou branco. */
-export function textoSobre(fundo: string): string {
-  return contraste(fundo, ESCURO_TEXTO) >= contraste(fundo, BRANCO) ? ESCURO_TEXTO : BRANCO;
-}
-
-export interface Paleta {
+interface Paleta {
   accent: string;
   accentText: string;
   broto: string;
@@ -187,8 +182,14 @@ function neutros(h: number, s0: number, escuro: boolean): Record<string, string>
 
 const VARS_NEUTRAS = ['--bg', '--surface', '--surface-2', '--surface-3', '--border', '--border-strong', '--line', '--text', '--muted', '--faint', '--glass', '--glass-strong'];
 
+/** A paleta que está na página: reaplicar a mesma faria o navegador recalcular o estilo de tudo à toa. */
+let atual = '';
+
 /** Aplica a paleta nas variáveis do CSS. */
 export function aplicarPaleta(p: Paleta) {
+  const nova = JSON.stringify(p);
+  if (nova === atual) return;
+  atual = nova;
   const s = document.documentElement.style;
   s.setProperty('--accent', p.accent);
   s.setProperty('--accent-text', p.accentText);
@@ -205,6 +206,8 @@ export function aplicarPaleta(p: Paleta) {
 }
 
 export function limparPaleta() {
+  if (!atual) return;
+  atual = '';
   const s = document.documentElement.style;
   for (const v of ['--accent', '--accent-text', '--broto', '--broto-text', '--switch-on', '--marca-tinta', '--hz-a', '--hz-b', '--hz-c', '--hz-luz', ...VARS_NEUTRAS]) s.removeProperty(v);
 }

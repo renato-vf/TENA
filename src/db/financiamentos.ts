@@ -20,7 +20,7 @@ export function tipoFin(id: string) {
   return TIPOS_FIN.find((t) => t.id === id) ?? TIPOS_FIN[TIPOS_FIN.length - 1];
 }
 
-export function financiamentos(): Financiamento[] {
+export function financiamentos(): readonly Financiamento[] {
   return store.all<Financiamento>('SELECT * FROM financiamentos ORDER BY quitado_em IS NOT NULL, criado_em, id');
 }
 
@@ -196,7 +196,7 @@ export interface ResumoFinanciamento {
   f: Financiamento;
   pagas: number;
   restantes: number;
-  abertas: LancamentoView[];
+  abertas: readonly LancamentoView[];
   valorRestante: number;
   proxima: LancamentoView | undefined;
   ultima: string | null;
@@ -249,7 +249,7 @@ export function resumoFinanciamento(f: Financiamento): ResumoFinanciamento {
 
 export interface Antecipacao {
   qtd: number;
-  parcelas: LancamentoView[];
+  parcelas: readonly LancamentoView[];
   valorCheio: number;
   valorComDesconto: number;
   economia: number;
@@ -303,7 +303,7 @@ export function anteciparParcelas(id: number, qtd: number, valorPago: number, da
 }
 
 /** Lançamentos de um financiamento (para a lista de parcelas). */
-export function parcelasDoFinanciamento(id: number): LancamentoView[] {
+export function parcelasDoFinanciamento(id: number): readonly LancamentoView[] {
   return lancView('l.financiamento_id = ?', [id], 'l.vencimento, l.id');
 }
 

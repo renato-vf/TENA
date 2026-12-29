@@ -18,11 +18,6 @@ import { PossoComprarDialog } from './PossoComprar';
 import { CompraDialog } from './Cartoes';
 import { fazerCopiaAgora } from './Copias';
 
-/** Abre a busca rápida de qualquer lugar. */
-export function abrirBusca() {
-  window.dispatchEvent(new CustomEvent('tena:busca'));
-}
-
 const sem = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 interface Item {

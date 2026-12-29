@@ -1,5 +1,5 @@
 ﻿TRIFENA — suas finanças em dia
-Versão 5.5 · dezembro de 2026
+Versão 5.6 · dezembro de 2026
 
 O Trifena é uma planilha financeira que roda inteira no navegador, sem instalar nada
 e sem internet. Os seus dados ficam num arquivo .tena, que você salva, abre e leva
@@ -19,16 +19,18 @@ Dicas:
 - Na aba Tena AI, escreva do seu jeito o que aconteceu: "abasteci o carro, 150 no
   crédito do Nubank", "recebi 800 do cachê", "paguei a fatura", "quanto posso gastar?".
   Ele lança, dá baixa e responde, sem internet. Cada resposta tem Desfazer e Editar.
-- No Início, "Em conta hoje" é o saldo das contas do dia a dia. Ele muda na hora em
-  que você dá baixa numa conta. O "Livre para gastar" muitas vezes não muda, porque já
-  contava com as contas do mês.
+- No Início, o número grande é o saldo atual das contas do dia a dia. Ele muda na hora
+  em que você dá baixa numa conta. O "Livre para gastar", ao lado, muitas vezes não muda,
+  porque já contava com as contas do mês.
+- O olho na barra de cima esconde todos os valores quando alguém está olhando.
 - O botão "+ Novo lançamento" (ou a tecla N) lança um gasto de qualquer tela.
 - Ctrl+K (ou a lupa no topo) abre a busca rápida. Digite o nome de uma conta, de uma
   loja ou de uma tela e aperte Enter.
 - Números com uma setinha mostram os detalhes ao passar o mouse ou tocar. O símbolo ⓘ
   explica cada coisa.
 - No Mês, "Calendário" mostra em que dia vence cada conta.
-- O saldo do banco está diferente? No Início, toque em "Saldo hoje" e use "Conferir".
+- O saldo do banco está diferente? No Início, toque em "Todas as contas" (ou no nome da
+  conta, se houver uma só) e use "Conferir".
 - Ao escrever a descrição de um lançamento, o Trifena sugere os que você já fez.
   Escolha um e ele preenche seção, categoria e valor de uma vez.
 - Em Configurações > Aparência, a cor de destaque muda o app inteiro. Além das cores

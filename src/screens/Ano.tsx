@@ -12,6 +12,7 @@ import { MESES_CURTOS, currentYm, fmtBRL, monthLabel, monthName } from '../lib/f
 import { Info } from '../ui/pop';
 import { useCelular, verboTocar } from '../ui/celular';
 import { useDaTela } from '../ui/voltar';
+import { comValores } from '../ui/privado';
 
 export function AnoScreen(props: { ano: number; setAno: (a: number) => void; irMes: (ym: string) => void }) {
   useStore();
@@ -124,7 +125,7 @@ export function AnoScreen(props: { ano: number; setAno: (a: number) => void; irM
                     <button key={ym} className="item linha-dupla" onClick={() => props.irMes(ym)}>
                       <span className="grow">
                         <b>{monthName(ym)}</b>{resumo.fase !== 'passado' && <span className="tag">{resumo.fase === 'atual' ? 'este mês' : 'previsto'}</span>}
-                        <span className="linha-meta">entra {fmtCompacto(e)}, sai {fmtCompacto(s)}</span>
+                        <span className="linha-meta">{comValores(`entra ${fmtCompacto(e)}, sai ${fmtCompacto(s)}`)}</span>
                       </span>
                       <span className="right">
                         <Money v={e - s} colorir sinal className="bold" />

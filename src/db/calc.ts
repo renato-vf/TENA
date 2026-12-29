@@ -334,7 +334,7 @@ export function extratoDoMes(ym: string): ItemExtrato[] {
      AND EXISTS (SELECT 1 FROM contas c WHERE c.id = l.conta_id AND c.ativa = 1 AND l.data_pagamento >= c.data_inicial)`,
     [ini, fimDia],
   );
-  let abertos: LancamentoView[] = [];
+  let abertos: readonly LancamentoView[] = [];
   if (fase === 'futuro') {
     abertos = lancView(
       `l.status = 'aberto' AND l.vencimento >= ? AND l.vencimento <= ?
@@ -453,13 +453,13 @@ export function projecaoMeses(n = 12): { ym: string; saldo: number }[] {
   return out;
 }
 
-export function proximosVencimentos(dias = 7): LancamentoView[] {
+export function proximosVencimentos(dias = 7): readonly LancamentoView[] {
   const hoje = todayISO();
   return lancView("l.status = 'aberto' AND l.vencimento <= ?", [addDays(hoje, dias)], 'l.vencimento, s.tipo, l.id');
 }
 
 /** Totais por seção e por mês, para a visão do ano. */
-export function totaisPorSecaoNoAno(ano: number): { secao_id: number; competencia: string; total: number }[] {
+export function totaisPorSecaoNoAno(ano: number): readonly { secao_id: number; competencia: string; total: number }[] {
   return store.all(
     `SELECT l.secao_id AS secao_id, l.competencia AS competencia,
             SUM(CASE WHEN l.status = 'pago' THEN l.valor_pago ELSE l.valor_previsto END) AS total
@@ -469,7 +469,7 @@ export function totaisPorSecaoNoAno(ano: number): { secao_id: number; competenci
   );
 }
 
-export function totaisPorCategoriaNoAno(ano: number): { categoria_id: number | null; competencia: string; tipo: Tipo; total: number }[] {
+export function totaisPorCategoriaNoAno(ano: number): readonly { categoria_id: number | null; competencia: string; tipo: Tipo; total: number }[] {
   const ini = `${ano}-01`;
   const fim = `${ano}-12`;
   return store.all(

@@ -8,9 +8,9 @@ O nome é uma homenagem à Trifena, e o assistente, Tena AI, leva o apelido dela
 chamava Tena: por isso as planilhas são arquivos `.tena`.
 
 <p>
-  <img src="imagens/computador.jpg" alt="O Trifena no computador: menu à esquerda e o painel do Início com o livre para gastar" width="62%">
+  <img src="imagens/computador.jpg" alt="O Trifena no computador: menu à esquerda e o painel do Início com o saldo atual e o livre para gastar" width="62%">
   <img src="imagens/iphone-boas-vindas.jpg" alt="A tela de boas-vindas do Trifena no iPhone" width="17%">
-  <img src="imagens/iphone.jpg" alt="A tela Início no iPhone, com o livre para gastar" width="17%">
+  <img src="imagens/iphone.jpg" alt="A tela Início no iPhone, com o saldo atual em destaque e o livre para gastar logo abaixo" width="17%">
 </p>
 <p>
   <img src="imagens/iphone-menu.jpg" alt="O botão Menu aberto no iPhone, com todas as telas e as ações da planilha" width="24%">
@@ -29,7 +29,8 @@ chamava Tena: por isso as planilhas são arquivos `.tena`.
 2. Toque em Compartilhar (se não aparecer, toque antes em •••) e em **Adicionar à Tela de Início**.
 3. Abra o Trifena pelo ícone novo e crie a planilha, ou importe uma do computador.
 
-A planilha fica guardada dentro do app, no próprio iPhone, e é salva sozinha a cada mudança.
+A planilha fica guardada dentro do app, no próprio iPhone, e é salva sozinha a cada mudança. O app abre pela tela
+inicial, com ela pronta para abrir; em **Configurações › Geral** dá para entrar direto na última planilha.
 O botão **Menu** abre todas as telas, e arrastar da borda esquerda para o meio volta, como nos outros apps.
 **Enviar cópia** manda o arquivo `.tena` pelo menu de compartilhar (Google Drive, WhatsApp, Arquivos) e
 **Importar** traz uma planilha de volta. Apagar o ícone apaga a planilha junto, por isso o Trifena lembra de
@@ -50,8 +51,8 @@ trocar, leve o arquivo de um para o outro.
 ## O que ele faz
 
 - **Mês**: entradas e saídas por seção, contas fixas e parcelas, pago com um toque, em lista ou calendário.
-- **Início**: quanto dá para gastar até o fim do mês sem ficar no negativo, o saldo dia a dia desenhado como
-  paisagem, saúde financeira e o "Posso comprar?", que testa uma compra sem gravar nada.
+- **Início**: o saldo atual, quanto dá para gastar até o fim do mês sem ficar no negativo, o saldo dos próximos 30
+  dias desenhado como paisagem, saúde financeira e o "Posso comprar?", que testa uma compra sem gravar nada.
 - **Tena AI**: entende frases como "abasteci o carro, 150 no crédito do Nubank" ou "paguei a fatura", lança,
   dá baixa e responde perguntas. Funciona sem internet: são regras de português e o histórico da planilha.
 - **Cartões**: compras à vista, parceladas ou mensais caem sozinhas nas faturas certas.
@@ -60,6 +61,7 @@ trocar, leve o arquivo de um para o outro.
 - **PDF** do extrato e dos relatórios: pela impressão do navegador no computador; no celular, montado pelo próprio
   Trifena e enviado pelo menu de compartilhar.
 - **Colar código** de boleto ou Pix, lembretes na agenda (.ics) e exportação para o Excel com fórmulas.
+- **Esconder valores**: o olho no alto da tela borra todos os valores do app quando alguém está por perto.
 - **Senha**: a planilha inteira criptografada (AES-GCM 256), no arquivo, no iPhone e nas cópias enviadas.
 - **Cópias de segurança**: versões automáticas e cópia diária numa pasta (no computador) ou enviada (no iPhone).
 
@@ -118,6 +120,8 @@ estão em [`ARQUITETURA.md`](ARQUITETURA.md). O que mudou em cada versão está 
 
 Os testes abrem o app de verdade no Chrome e conferem telas, cálculos e fluxos inteiros. `gestos.py` usa um
 iPhone simulado (`fone.py`) com toques de verdade: arrastar da borda, puxar janelas, menu, teclado e PDF.
+`inicio.py` confere o painel do Início, os gráficos com o dedo rolando a página e por onde o app abre, e `privado.py`
+procura, em todas as telas e janelas, algum valor à mostra com o olho fechado.
 `auditoria.py` passa por todas as telas e janelas atrás de letra pequena, contraste fraco e botão difícil de tocar.
 
 ```bash

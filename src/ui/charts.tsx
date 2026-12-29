@@ -1,7 +1,8 @@
 // Gráficos desenhados em SVG (sem bibliotecas), leves e que funcionam offline.
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { fmtBRL, fmtDayMonth, monthShort } from '../lib/format';
 import type { PontoDia } from '../db/calc';
+import { useSonda } from './sonda';
 
 const compacto = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
 export function fmtCompacto(cents: number): string {
@@ -17,12 +18,14 @@ export function escalaDaLetra(): number {
 
 // Mede o texto de verdade (na fonte da tela), para os rótulos nunca saírem do gráfico nem se encostarem.
 let pincel: CanvasRenderingContext2D | null = null;
+let familia = '';
 export function larguraTexto(texto: string, px = 13, peso = 400): number {
   const tam = px * escalaDaLetra();
   try {
     pincel ??= document.createElement('canvas').getContext('2d');
     if (pincel) {
-      pincel.font = `${peso} ${tam}px ${getComputedStyle(document.body).fontFamily}`;
+      familia ||= getComputedStyle(document.body).fontFamily;
+      pincel.font = `${peso} ${tam}px ${familia}`;
       return pincel.measureText(texto).width;
     }
   } catch {
@@ -55,6 +58,17 @@ function useLargura(padrao: number) {
   return [ref, w] as const;
 }
 
+/** Qual das faixas iguais do gráfico (dias ou meses) está sob o mouse ou o dedo. Cada gráfico diz onde elas começam e quanto medem. */
+function useFaixa(ref: RefObject<SVGSVGElement>, W: number) {
+  const eixo = useRef({ x0: 0, passo: 1, n: 1 });
+  const { sel, sonda } = useSonda((x) => {
+    const r = ref.current!.getBoundingClientRect();
+    const { x0, passo, n } = eixo.current;
+    return Math.max(0, Math.min(n - 1, Math.floor((((x - r.left) / r.width) * W - x0) / passo)));
+  });
+  return { sel, sonda, eixo };
+}
+
 /** Etiqueta que aparece ao passar o mouse (ou tocar) num ponto do gráfico. */
 function Dica({ x, y, linhas, W }: { x: number; y: number; linhas: { t: string; cor?: string; forte?: boolean }[]; W: number }) {
   const k = escalaDaLetra();
@@ -66,7 +80,7 @@ function Dica({ x, y, linhas, W }: { x: number; y: number; linhas: { t: string; 
     <g className="dica" pointerEvents="none">
       <rect x={cx - larg / 2} y={topo} width={larg} height={alt} rx={10} />
       {linhas.map((l, i) => (
-        <text key={i} x={cx} y={topo + 4 + (15 + i * 16) * k} textAnchor="middle" style={{ fill: l.cor, fontWeight: l.forte ? 700 : 500 }}>{l.t}</text>
+        <text key={i} className={l.forte ? 'v' : undefined} x={cx} y={topo + 4 + (15 + i * 16) * k} textAnchor="middle" style={{ fill: l.cor, fontWeight: l.forte ? 700 : 500 }}>{l.t}</text>
       ))}
     </g>
   );
@@ -97,7 +111,7 @@ export function escala(min: number, max: number, alvo = 5, incluirZero = true) {
 export function GraficoSaldoDiario(props: { pontos: PontoDia[]; hoje: string; margem?: number }) {
   const { pontos, hoje } = props;
   const [ref, W] = useLargura(760);
-  const [sel, setSel] = useState<number | null>(null);
+  const { sel, sonda, eixo } = useFaixa(ref, W);
   if (!pontos.length) return null;
   const k = escalaDaLetra();
   const H = W < 480 ? 230 : 270;
@@ -113,6 +127,7 @@ export function GraficoSaldoDiario(props: { pontos: PontoDia[]; hoje: string; ma
   const x0 = margemEixo(ticks, W < 480 ? 50 : 62);
   const n = pontos.length;
   const dx = (x1 - x0) / n;
+  eixo.current = { x0, passo: dx, n };
   const X = (i: number) => x0 + i * dx;
   const Y = (v: number) => y1 - ((v - lo) / (hi - lo)) * (y1 - y0);
   const iHoje = pontos.findIndex((p) => p.data === hoje);
@@ -146,11 +161,11 @@ export function GraficoSaldoDiario(props: { pontos: PontoDia[]; hoje: string; ma
   const rotuloMinADireita = X(iMin) + larguraTexto(rotuloMin, 13, 650) + 14 < W;
 
   return (
-    <svg ref={ref} className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Saldo ao fim de cada dia do mês" onPointerLeave={() => setSel(null)}>
+    <svg ref={ref} className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Saldo ao fim de cada dia do mês" {...sonda}>
       {ticks.map((t) => (
         <g key={t}>
           <line x1={x0} x2={x1} y1={Y(t)} y2={Y(t)} className={t === 0 ? 'eixo' : 'grade-linha'} strokeWidth={t === 0 ? 1.4 : 1} />
-          <text x={x0 - 8} y={Y(t) + 4} textAnchor="end">{fmtCompacto(t)}</text>
+          <text className="v" x={x0 - 8} y={Y(t) + 4} textAnchor="end">{fmtCompacto(t)}</text>
         </g>
       ))}
       {props.margem ? <line x1={x0} x2={x1} y1={Y(props.margem)} y2={Y(props.margem)} stroke="var(--warn)" strokeDasharray="5 4" opacity={0.8} /> : null}
@@ -164,9 +179,6 @@ export function GraficoSaldoDiario(props: { pontos: PontoDia[]; hoje: string; ma
           <text x={X(iHoje) + (iHoje > n - 5 ? -5 : 5)} y={y0 + 10 * k} textAnchor={iHoje > n - 5 ? 'end' : 'start'} style={{ fontWeight: 650 }}>hoje</text>
         </g>
       )}
-      {pontos.map((p, i) => (
-        <rect key={p.data} x={X(i)} y={y0} width={dx} height={y1 - y0} fill="transparent" onPointerEnter={() => setSel(i)} onPointerDown={() => setSel(i)} />
-      ))}
       {sel !== null && sel < n && (
         <g pointerEvents="none">
           <line x1={X(sel) + dx / 2} x2={X(sel) + dx / 2} y1={y0} y2={y1} className="dica-linha" />
@@ -180,7 +192,7 @@ export function GraficoSaldoDiario(props: { pontos: PontoDia[]; hoje: string; ma
       {pontos[iMin].saldo < 0 && (
         <g>
           <circle cx={X(iMin) + dx / 2} cy={Y(pontos[iMin].saldo)} r={4} fill="var(--bad)" />
-          <text x={X(iMin) + dx / 2 + (rotuloMinADireita ? 8 : -8)} y={Y(pontos[iMin].saldo) + 16} textAnchor={rotuloMinADireita ? 'start' : 'end'} style={{ fill: 'var(--bad)', fontWeight: 650 }}>
+          <text className="v" x={X(iMin) + dx / 2 + (rotuloMinADireita ? 8 : -8)} y={Y(pontos[iMin].saldo) + 16} textAnchor={rotuloMinADireita ? 'start' : 'end'} style={{ fill: 'var(--bad)', fontWeight: 650 }}>
             {rotuloMin}
           </text>
         </g>
@@ -196,7 +208,7 @@ export function GraficoSaldoDiario(props: { pontos: PontoDia[]; hoje: string; ma
 export function GraficoBarrasMes(props: { itens: { ym: string; valor: number; destaque?: boolean }[]; titulo: string }) {
   const { itens } = props;
   const [ref, W] = useLargura(560);
-  const [sel, setSel] = useState<number | null>(null);
+  const { sel, sonda, eixo } = useFaixa(ref, W);
   if (!itens.length) return null;
   const H = 240;
   const x1 = W - 6;
@@ -206,6 +218,7 @@ export function GraficoBarrasMes(props: { itens: { ym: string; valor: number; de
   const x0 = margemEixo(ticks, W < 420 ? 46 : 56);
   const Y = (v: number) => y1 - ((v - lo) / (hi - lo)) * (y1 - y0);
   const banda = (x1 - x0) / itens.length;
+  eixo.current = { x0, passo: banda, n: itens.length };
   const larg = Math.min(38, banda * 0.62);
   let iMin = 0;
   itens.forEach((it, i) => {
@@ -229,11 +242,11 @@ export function GraficoBarrasMes(props: { itens: { ym: string; valor: number; de
   }
   const cada = Math.max(1, Math.ceil((52 * escalaDaLetra()) / banda)); // cada rótulo de mês tem uns 44 px
   return (
-    <svg ref={ref} className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={props.titulo} onPointerLeave={() => setSel(null)}>
+    <svg ref={ref} className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={props.titulo} {...sonda}>
       {ticks.map((t) => (
         <g key={t}>
           <line x1={x0} x2={x1} y1={Y(t)} y2={Y(t)} className={t === 0 ? 'eixo' : 'grade-linha'} strokeWidth={t === 0 ? 1.4 : 1} />
-          <text x={x0 - 8} y={Y(t) + 4} textAnchor="end">{fmtCompacto(t)}</text>
+          <text className="v" x={x0 - 8} y={Y(t) + 4} textAnchor="end">{fmtCompacto(t)}</text>
         </g>
       ))}
       {itens.map((it, i) => {
@@ -244,9 +257,8 @@ export function GraficoBarrasMes(props: { itens: { ym: string; valor: number; de
         return (
           <g key={it.ym}>
             <rect className={`barra ${it.valor < 0 ? 'para-baixo' : ''} ${it.destaque || sel === i ? 'destaque' : ''}`} style={{ ['--i' as string]: i }} x={cx - larg / 2} y={topo} width={larg} height={alt} rx={Math.min(7, larg / 3)} fill={cor} />
-            <rect x={x0 + banda * i} y={y0} width={banda} height={y1 - y0} fill="transparent" onPointerEnter={() => setSel(i)} onPointerDown={() => setSel(i)} />
             {rotulos.has(i) && (
-              <text x={rotulos.get(i)!.x} y={it.valor < 0 ? Y(it.valor) + 13 : Y(it.valor) - 5} textAnchor={rotulos.get(i)!.ancora} style={{ fill: it.valor < 0 ? 'var(--bad)' : 'var(--muted)' }}>
+              <text className="v" x={rotulos.get(i)!.x} y={it.valor < 0 ? Y(it.valor) + 13 : Y(it.valor) - 5} textAnchor={rotulos.get(i)!.ancora} style={{ fill: it.valor < 0 ? 'var(--bad)' : 'var(--muted)' }}>
                 {rotulos.get(i)!.texto}
               </text>
             )}
@@ -267,7 +279,7 @@ export function GraficoBarrasMes(props: { itens: { ym: string; valor: number; de
 export function GraficoEntradasSaidas(props: { itens: { ym: string; entradas: number; saidas: number; destaque?: boolean }[] }) {
   const { itens } = props;
   const [ref, W] = useLargura(560);
-  const [sel, setSel] = useState<number | null>(null);
+  const { sel, sonda, eixo } = useFaixa(ref, W);
   if (!itens.length) return null;
   const H = 240;
   const x1 = W - 6;
@@ -278,14 +290,15 @@ export function GraficoEntradasSaidas(props: { itens: { ym: string; entradas: nu
   const x0 = margemEixo(ticks, W < 420 ? 46 : 56);
   const Y = (v: number) => y1 - ((v - lo) / (hi - lo)) * (y1 - y0);
   const banda = (x1 - x0) / itens.length;
+  eixo.current = { x0, passo: banda, n: itens.length };
   const larg = Math.min(16, banda * 0.3);
   const cada = Math.max(1, Math.ceil((52 * escalaDaLetra()) / banda)); // cada rótulo de mês tem uns 44 px
   return (
-    <svg ref={ref} className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Entradas e saídas por mês" onPointerLeave={() => setSel(null)}>
+    <svg ref={ref} className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Entradas e saídas por mês" {...sonda}>
       {ticks.map((t) => (
         <g key={t}>
           <line x1={x0} x2={x1} y1={Y(t)} y2={Y(t)} className={t === 0 ? 'eixo' : 'grade-linha'} />
-          <text x={x0 - 8} y={Y(t) + 4} textAnchor="end">{fmtCompacto(t)}</text>
+          <text className="v" x={x0 - 8} y={Y(t) + 4} textAnchor="end">{fmtCompacto(t)}</text>
         </g>
       ))}
       {itens.map((it, i) => {
@@ -294,7 +307,6 @@ export function GraficoEntradasSaidas(props: { itens: { ym: string; entradas: nu
           <g key={it.ym}>
             <rect className={`barra ${it.destaque || sel === i ? 'destaque' : ''}`} style={{ ['--i' as string]: i }} x={cx - larg - 1} y={Y(it.entradas)} width={larg} height={Math.max(0, Y(0) - Y(it.entradas))} rx={Math.min(5, larg / 3)} fill="var(--good)" />
             <rect className={`barra ${it.destaque || sel === i ? 'destaque' : ''}`} style={{ ['--i' as string]: i }} x={cx + 1} y={Y(it.saidas)} width={larg} height={Math.max(0, Y(0) - Y(it.saidas))} rx={Math.min(5, larg / 3)} fill="var(--bad)" />
-            <rect x={x0 + banda * i} y={y0} width={banda} height={y1 - y0} fill="transparent" onPointerEnter={() => setSel(i)} onPointerDown={() => setSel(i)} />
             {(i % cada === 0 || it.destaque) && <text x={cx} y={H - 10} textAnchor="middle" style={{ fontWeight: it.destaque ? 700 : 400 }}>{monthShort(it.ym)}</text>}
           </g>
         );

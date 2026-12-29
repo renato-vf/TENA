@@ -2,9 +2,9 @@
 import type { Database } from 'sql.js';
 import { nowStamp } from '../lib/format';
 
-export const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 3;
 
-export const SCHEMA_SQL = `
+const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS meta (
   chave TEXT PRIMARY KEY,
   valor TEXT
@@ -78,7 +78,7 @@ CREATE INDEX IF NOT EXISTS ix_lanc_rec ON lancamentos(recorrencia_id, competenci
 `;
 
 // Versão 2: cartões de crédito, financiamentos e metas.
-export const SCHEMA_V2_SQL = `
+const SCHEMA_V2_SQL = `
 CREATE TABLE IF NOT EXISTS cartoes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   nome TEXT NOT NULL,
@@ -154,7 +154,7 @@ CREATE TABLE IF NOT EXISTS metas (
 
 // Versão 3: anos encerrados (travas no próprio banco) e anotações.
 const F = "(SELECT valor FROM meta WHERE chave = 'ano_fechado')";
-export const SCHEMA_V3_SQL = `
+const SCHEMA_V3_SQL = `
 CREATE TABLE IF NOT EXISTS notas (
   ref TEXT PRIMARY KEY,
   texto TEXT NOT NULL,
@@ -271,7 +271,7 @@ export type TemplateId = 'branco' | 'pessoal' | 'autonomo' | 'casa';
 interface SecaoModelo { nome: string; tipo: 'entrada' | 'saida'; cor: string }
 interface CategoriaModelo { nome: string; tipo: 'entrada' | 'saida'; cor: string; icone: string }
 
-export interface Modelo {
+interface Modelo {
   id: TemplateId;
   titulo: string;
   descricao: string;
